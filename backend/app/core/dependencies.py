@@ -32,11 +32,17 @@ def get_current_user(
 
 def require_roles(*roles: UserRole):
     def check_role(user: User = Depends(get_current_user)) -> User:
+        print("Allowed roles:", [role.value for role in roles])
+        print("User ID:", user.id)
+        print("User role:", user.role)
+        print("User role value:", user.role.value)
+
         if user.role not in roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Not enough permissions",
             )
+
         return user
 
     return check_role

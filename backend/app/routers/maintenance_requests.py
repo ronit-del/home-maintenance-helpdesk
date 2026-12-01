@@ -1,0 +1,164 @@
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.dependencies import get_current_user, require_roles
+from app.models import *
+from app.schemas import *
+
+router = APIRouter(prefix="/requests", tags=["maintenance requests"])
+
+S = RequestStatus
+
+# (current status, new status): who can make the change
+TRANSITIONS = {
+    (S.OPEN, S.CANCELLED): {"creator", "manager"},
+    (S.ASSIGNED, S.IN_PROGRESS): {"assignee"},
+    (S.ASSIGNED, S.CANCELLED): {"manager"},
+    (S.IN_PROGRESS, S.RESOLVED): {"assignee"},
+    (S.IN_PROGRESS, S.CANCELLED): {"manager"},
+    (S.RESOLVED, S.CLOSED): {"creator", "manager"},
+    (S.RESOLVED, S.IN_PROGRESS): {"creator", "manager"},
+}
+
+
+def visible_requests(user: User):
+    query = select(MaintenanceRequest)
+    if user.role == UserRole.MANAGER:
+        return query
+
+    created = MaintenanceRequest.created_by_id == user.id
+    if user.role == UserRole.TECHNICIAN:
+        return query.where(or_(created, MaintenanceRequest.assigned_to_id == user.id))
+    return query.where(created)
+
+
+def get_request_or_404(
+    db: Session, request_id: int, user: User, lock: bool = False
+) -> MaintenanceRequest:
+    query = visible_requests(user).where(MaintenanceRequest.id == request_id)
+    if lock:  # prevents two updates to the same request at once
+        query = query.with_for_update()
+
+    item = db.scalar(query)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return item
+
+
+def save(db: Session, item: MaintenanceRequest) -> MaintenanceRequest:
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@router.post("", response_model=RequestRead, status_code=status.HTTP_201_CREATED)
+def create_request(
+    data: RequestCreate,
+    user: User = Depends(require_roles(UserRole.RESIDENT)),
+    db: Session = Depends(get_db),
+):
+    if user.unit_id is None:
+        raise HTTPException(status_code=400, detail="No unit assigned to you")
+
+    item = MaintenanceRequest(
+        **data.model_dump(), unit_id=user.unit_id, created_by_id=user.id
+    )
+    db.add(item)
+    return save(db, item)
+
+
+@router.get("", response_model=list[RequestRead])
+def list_requests(
+    status_filter: RequestStatus | None = Query(None, alias="status"),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = visible_requests(user)
+    if status_filter:
+        query = query.where(MaintenanceRequest.status == status_filter)
+
+    query = query.order_by(MaintenanceRequest.id.desc()).limit(limit).offset(offset)
+    return db.scalars(query).all()
+
+
+@router.get("/{request_id}", response_model=RequestRead)
+def get_request(
+    request_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return get_request_or_404(db, request_id, user)
+
+
+@router.patch("/{request_id}/assign", response_model=RequestRead)
+def assign_request(
+    request_id: int,
+    data: RequestAssign,
+    user: User = Depends(require_roles(UserRole.MANAGER)),
+    db: Session = Depends(get_db),
+):
+    item = get_request_or_404(db, request_id, user, lock=True)
+    if item.status not in {S.OPEN, S.ASSIGNED, S.IN_PROGRESS}:
+        raise HTTPException(status_code=409, detail="Request can't be assigned now")
+
+    technician = db.get(User, data.technician_id)
+    if (
+        technician is None
+        or not technician.is_active
+        or technician.role != UserRole.TECHNICIAN
+    ):
+        raise HTTPException(status_code=400, detail="Invalid technician")
+
+    item.assigned_to_id = technician.id
+    item.status = S.ASSIGNED
+    return save(db, item)
+
+
+@router.patch("/{request_id}/priority", response_model=RequestRead)
+def update_priority(
+    request_id: int,
+    data: RequestPriorityUpdate,
+    user: User = Depends(require_roles(UserRole.MANAGER)),
+    db: Session = Depends(get_db),
+):
+    item = get_request_or_404(db, request_id, user, lock=True)
+    if item.status in {S.CLOSED, S.CANCELLED}:
+        raise HTTPException(status_code=409, detail="Request is already finished")
+
+    item.priority = data.priority
+    return save(db, item)
+
+
+@router.patch("/{request_id}/status", response_model=RequestRead)
+def update_status(
+    request_id: int,
+    data: RequestStatusUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    item = get_request_or_404(db, request_id, user, lock=True)
+
+    allowed = TRANSITIONS.get((item.status, data.status))
+    if allowed is None:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Can't change from {item.status.value} to {data.status.value}",
+        )
+
+    actors = set()
+    if user.role == UserRole.MANAGER:
+        actors.add("manager")
+    if item.created_by_id == user.id:
+        actors.add("creator")
+    if user.role == UserRole.TECHNICIAN and item.assigned_to_id == user.id:
+        actors.add("assignee")
+
+    if not actors & allowed:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+
+    item.status = data.status
+    return save(db, item)

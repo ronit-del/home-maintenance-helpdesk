@@ -1,3 +1,3 @@
-from . import auth, units, users
+from . import auth, maintenance_requests, units, users
 
-__all__ = ["auth", "units", "users"]
+__all__ = ["auth", "maintenance_requests", "units", "users"]
