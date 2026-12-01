@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+*.db
+
+# Node, web and mobile
+node_modules/
+dist/
+build/
+.expo/
+
+# Other
+uploads/
+*.log
+.DS_Store
