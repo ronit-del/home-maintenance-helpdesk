@@ -1,5 +1,3 @@
-# home-maintenance-helpdesk
-
 # Home Maintenance Helpdesk
 
 A helpdesk for apartments and housing societies. Residents report problems,
