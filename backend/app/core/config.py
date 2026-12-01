@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     # Required: the app won't start without these
     database_url: str
     jwt_secret: SecretStr
+    jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 
     # Optional until you build the AI features

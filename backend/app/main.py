@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 
+from app.routers import *
+
 app = FastAPI(title="Home Maintenance Helpdesk")
 
 app.add_middleware(
@@ -13,6 +15,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+app.include_router(auth.router)
+app.include_router(units.router)
+app.include_router(users.router)
 
 
 @app.get("/health/db")
