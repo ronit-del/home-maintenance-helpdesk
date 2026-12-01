@@ -19,3 +19,8 @@ app.add_middleware(
 def health_db(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"database": "connected"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
