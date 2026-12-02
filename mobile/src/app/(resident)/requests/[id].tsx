@@ -5,7 +5,7 @@ import {
     Body, Button, Card, ErrorText, Loading, Screen, StatusBadge, Title,
 } from "@/components/ui";
 import { errorMessage } from "@/services/api";
-import type { Status } from "@/lib/types";
+import { formatAddress, type Status } from "@/lib/types";
 import { requestService } from "@/services";
 
 export default function RequestDetails() {
@@ -31,12 +31,9 @@ export default function RequestDetails() {
             <StatusBadge status={data.status} />
             <Card>
                 <Body>{data.description}</Body>
-                <Body muted>
-                    {data.category} · Flat {data.unit.building}-{data.unit.flat_number}
-                </Body>
-                <Body muted>
-                    {data.assigned_to_id ? "A technician is assigned." : "No technician assigned yet."}
-                </Body>
+                <Body muted>{data.category} · {data.address.city} · {data.priority} priority</Body>
+                <Body muted>Address: {formatAddress(data.address)}</Body>
+                {data.contact_phone && <Body muted>Phone: {data.contact_phone}</Body>}
             </Card>
             {change.error && <ErrorText>{errorMessage(change.error)}</ErrorText>}
 

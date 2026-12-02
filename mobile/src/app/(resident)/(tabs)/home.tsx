@@ -73,13 +73,13 @@ export default function ResidentHome() {
                     />
                 </View>
 
-                {user && user.unit_id === null && (
+                {/* {user && user.unit_id === null && (
                     <View style={{ backgroundColor: colors.warningBg, borderRadius: radius.card, padding: 14 }}>
                         <Text style={{ color: colors.warningText }}>
                             {"Your flat hasn't been assigned yet. Ask your manager before reporting a problem."}
                         </Text>
                     </View>
-                )}
+                )} */}
 
                 <View style={{ gap: 12 }}>
                     <SectionHeader title="Categories" />

@@ -1,5 +1,14 @@
-import type { Category, MaintenanceRequest, Status } from "@/lib/types";
+import type { AddressInput, Category, MaintenanceRequest, Status } from "@/lib/types";
 import { apiClient } from "./api";
+
+export interface CreateRequestPayload {
+    title: string;
+    description: string;
+    category: Category;
+    contact_phone?: string;
+    address_id?: number;
+    address?: AddressInput;
+}
 
 export const requestService = {
     async list(): Promise<MaintenanceRequest[]> {
@@ -12,11 +21,7 @@ export const requestService = {
         return data;
     },
 
-    async create(payload: {
-        title: string;
-        description: string;
-        category: Category;
-    }): Promise<MaintenanceRequest> {
+    async create(payload: CreateRequestPayload): Promise<MaintenanceRequest> {
         const { data } = await apiClient.post<MaintenanceRequest>("/requests", payload);
         return data;
     },

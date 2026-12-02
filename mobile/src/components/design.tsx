@@ -106,8 +106,8 @@ export function RequestCard({
                     <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }} numberOfLines={1}>
                         {item.title}
                     </Text>
-                    <Text style={{ color: colors.muted }}>
-                        {capitalize(item.category)} · Flat {item.unit.building}-{item.unit.flat_number}
+                    <Text style={{ color: colors.muted }} numberOfLines={1}>
+                        {capitalize(item.category)} · {item.address.area_locality}, {item.address.city}
                     </Text>
                 </View>
             </View>
