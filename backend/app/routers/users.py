@@ -1,11 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from sqlalchemy.exc import IntegrityError
+
+from app.core.security import hash_password
 
 from app.core.database import get_db
 from app.core.dependencies import require_roles
 from app.models import Unit, User, UserRole
-from app.schemas.user import UserRead, UserRoleUpdate, UserUnitUpdate
+from app.schemas.user import *
 
 router = APIRouter(prefix="/users", tags=["users"])
 require_manager = require_roles(UserRole.MANAGER)
@@ -19,8 +23,14 @@ def get_user_or_404(db: Session, user_id: int) -> User:
 
 
 @router.get("", response_model=list[UserRead], dependencies=[Depends(require_manager)])
-def list_users(db: Session = Depends(get_db)):
-    return db.scalars(select(User).order_by(User.id)).all()
+def list_users(
+    role: UserRole | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    query = select(User).order_by(User.id)
+    if role:
+        query = query.where(User.role == role)
+    return db.scalars(query).all()
 
 
 @router.patch(
@@ -54,3 +64,33 @@ def update_role(
     db.commit()
     db.refresh(user)
     return user
+
+
+@router.post(
+    "/technicians",
+    response_model=UserRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_manager)],
+)
+def create_technician(data: TechnicianCreate, db: Session = Depends(get_db)):
+    email = data.email.lower()
+    duplicate = HTTPException(status_code=409, detail="Email already registered")
+
+    if db.scalar(select(User).where(User.email == email)):
+        raise duplicate
+
+    technician = User(
+        name=data.name,
+        email=email,
+        password_hash=hash_password(data.password),
+        role=UserRole.TECHNICIAN,
+    )
+    db.add(technician)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise duplicate
+
+    db.refresh(technician)
+    return technician

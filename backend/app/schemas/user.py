@@ -35,3 +35,7 @@ class UserUnitUpdate(BaseModel):
 
 class UserRoleUpdate(BaseModel):
     role: UserRole
+
+
+class TechnicianCreate(UserCreate):
+    pass
