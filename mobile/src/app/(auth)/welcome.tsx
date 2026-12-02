@@ -63,26 +63,95 @@ export default function Welcome() {
 
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+    Animated,
+    PanResponder,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors, radius } from "@/components/ui";
 
-// Optional: if you add a transparent PNG illustration to mobile/assets/images/welcome-hero.png,
-// uncomment the line below and pass `heroImage={require("../../../assets/images/welcome-hero.png")}`
-// const HERO_IMAGE = require("../../../assets/images/welcome-hero.png");
+const PILL_WIDTH = 164;
+const TRACK_PADDING = 6;
 
 export default function Welcome() {
     const router = useRouter();
+    const [trackWidth, setTrackWidth] = useState(0);
+    const maxSlide = Math.max(0, trackWidth - PILL_WIDTH - TRACK_PADDING * 2);
+
+    const maxSlideRef = useRef(0);
+    maxSlideRef.current = maxSlide;
+
+    const translateX = useRef(new Animated.Value(0)).current;
+    const isNavigating = useRef(false);
+
+    const completeSlide = () => {
+        if (isNavigating.current) return;
+        isNavigating.current = true;
+
+        Animated.timing(translateX, {
+            toValue: maxSlideRef.current,
+            duration: 240,
+            useNativeDriver: false,
+        }).start(() => {
+            router.push("/login");
+            setTimeout(() => {
+                translateX.setValue(0);
+                isNavigating.current = false;
+            }, 400);
+        });
+    };
+
+    const panResponder = useRef(
+        PanResponder.create({
+            onStartShouldSetPanResponder: () => true,
+            onStartShouldSetPanResponderCapture: () => true,
+            onMoveShouldSetPanResponder: () => true,
+            onMoveShouldSetPanResponderCapture: () => true,
+            onPanResponderMove: (_, gesture) => {
+                if (isNavigating.current) return;
+                const clamped = Math.max(0, Math.min(gesture.dx, maxSlideRef.current));
+                translateX.setValue(clamped);
+            },
+            onPanResponderRelease: (_, gesture) => {
+                if (isNavigating.current) return;
+                const limit = maxSlideRef.current;
+                const isClickOrTap = Math.abs(gesture.dx) < 8 && Math.abs(gesture.dy) < 8;
+
+                if (isClickOrTap || (limit > 0 && gesture.dx >= limit * 0.55)) {
+                    completeSlide();
+                } else {
+                    Animated.spring(translateX, {
+                        toValue: 0,
+                        useNativeDriver: false,
+                        bounciness: 6,
+                    }).start();
+                }
+            },
+        }),
+    ).current;
+
+    const arrowOpacity =
+        maxSlide > 0
+            ? translateX.interpolate({
+                inputRange: [0, maxSlide * 0.6],
+                outputRange: [1, 0],
+                extrapolate: "clamp",
+            })
+            : 1;
 
     return (
         <View style={styles.container}>
             {/* Top Hero Section */}
             <SafeAreaView edges={["top"]} style={styles.heroSection}>
-                {/* Decorative background rings */}
                 <View style={styles.outerRing}>
                     <View style={styles.innerCircle}>
-                        {/* Replace this icon block with <Image source={HERO_IMAGE} style={styles.heroImage} resizeMode="contain" /> once you add your PNG */}
                         <MaterialCommunityIcons
                             name="home-heart"
                             size={96}
@@ -101,25 +170,36 @@ export default function Welcome() {
                     Report plumbing, electrical, and repair issues in seconds and track your technician in real time.
                 </Text>
 
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Get Started"
-                    onPress={() => router.push("/login")}
-                    style={({ pressed }) => [
-                        styles.ctaContainer,
-                        pressed && { opacity: 0.92 },
-                    ]}
+                {/* Swipe / Click CTA Track */}
+                <View
+                    onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+                    style={styles.ctaContainer}
                 >
-                    <View style={styles.ctaPill}>
+                    <Animated.View
+                        {...panResponder.panHandlers}
+                        style={[
+                            styles.ctaPill,
+                            { transform: [{ translateX }] },
+                        ]}
+                    >
                         <Text style={styles.ctaText}>Get Started</Text>
-                    </View>
-                    <MaterialCommunityIcons
-                        name="chevron-double-right"
-                        size={26}
-                        color={colors.primary}
-                        style={styles.ctaArrow}
-                    />
-                </Pressable>
+                    </Animated.View>
+
+                    <Pressable
+                        onPress={completeSlide}
+                        accessibilityRole="button"
+                        accessibilityLabel="Get Started"
+                        style={styles.trackRightHitArea}
+                    >
+                        <Animated.View style={{ opacity: arrowOpacity }}>
+                            <MaterialCommunityIcons
+                                name="chevron-double-right"
+                                size={26}
+                                color={colors.primary}
+                            />
+                        </Animated.View>
+                    </Pressable>
+                </View>
             </View>
         </View>
     );
@@ -153,10 +233,6 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         overflow: "hidden",
     },
-    heroImage: {
-        width: 220,
-        height: 260,
-    },
     bottomSheet: {
         backgroundColor: colors.dark,
         borderTopLeftRadius: radius.sheet,
@@ -184,23 +260,33 @@ const styles = StyleSheet.create({
         marginTop: 14,
         backgroundColor: colors.card,
         borderRadius: 999,
-        padding: 6,
+        padding: TRACK_PADDING,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        overflow: "hidden",
+        ...(Platform.OS === "web" ? ({ userSelect: "none" } as object) : {}),
     },
     ctaPill: {
+        width: PILL_WIDTH,
         backgroundColor: colors.primary,
         borderRadius: 999,
-        paddingHorizontal: 32,
         paddingVertical: 14,
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 2,
+        ...(Platform.OS === "web" ? ({ cursor: "grab" } as object) : {}),
     },
     ctaText: {
         color: colors.onPrimary,
         fontSize: 16,
         fontWeight: "700",
     },
-    ctaArrow: {
-        marginRight: 18,
+    trackRightHitArea: {
+        flex: 1,
+        alignItems: "flex-end",
+        justifyContent: "center",
+        paddingRight: 18,
+        paddingVertical: 10,
     },
 });
