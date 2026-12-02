@@ -1,3 +1,5 @@
+from app.schemas.address import AddressCreate, AddressRead
+
 from app.schemas.maintenance_request import (
     RequestAssign,
     RequestCreate,
@@ -7,20 +9,14 @@ from app.schemas.maintenance_request import (
     RequestStatusUpdate,
 )
 
-from app.schemas.unit import (
-    UnitCreate,
-    UnitRead,
-)
-
 from app.schemas.user import (
     TechnicianCreate,
-    UserCreate,
-    UserRead,
     UserRoleUpdate,
-    UserUnitUpdate,
 )
 
 __all__ = [
+    "AddressCreate",
+    "AddressRead",
     "RequestAssign",
     "RequestCreate",
     "RequestPriorityUpdate",
@@ -28,10 +24,10 @@ __all__ = [
     "RequestRead",
     "RequestStatusUpdate",
     "TechnicianCreate",
-    "UnitCreate",
-    "UnitRead",
-    "UserCreate",
-    "UserRead",
+    # "UnitCreate",
+    # "UnitRead",
+    # "UserCreate",
+    # "UserRead",
     "UserRoleUpdate",
-    "UserUnitUpdate",
+    # "UserUnitUpdate",
 ]

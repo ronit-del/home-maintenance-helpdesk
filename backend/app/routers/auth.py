@@ -33,8 +33,17 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
     user = User(
         name=data.name,
         email=email,
+        phone=data.phone,
         password_hash=hash_password(data.password),
         role=UserRole.RESIDENT,
+        flat_number=data.flat_number,
+        building_number=data.building_number,
+        area_locality=data.area_locality,
+        landmark=data.landmark,
+        city=data.city,
+        state=data.state,
+        country=data.country,
+        postal_code=data.postal_code,
     )
     db.add(user)
     try:

@@ -59,11 +59,26 @@ def create_request(
     user: User = Depends(require_roles(UserRole.RESIDENT)),
     db: Session = Depends(get_db),
 ):
-    if user.unit_id is None:
-        raise HTTPException(status_code=400, detail="No unit assigned to you")
+    if data.address is not None:
+        addr = Address(**data.address.model_dump(), user_id=user.id)
+        db.add(addr)
+        db.flush()
+        address_id = addr.id
+        if user.address_id is None:
+            user.address_id = address_id
+    else:
+        addr = db.get(Address, data.address_id)
+        if addr is None or addr.user_id != user.id:
+            raise HTTPException(status_code=404, detail="Address not found")
+        address_id = addr.id
 
     item = MaintenanceRequest(
-        **data.model_dump(), unit_id=user.unit_id, created_by_id=user.id
+        title=data.title,
+        description=data.description,
+        category=data.category,
+        contact_phone=data.contact_phone or user.phone,
+        address_id=address_id,
+        created_by_id=user.id,
     )
     db.add(item)
     return save(db, item)

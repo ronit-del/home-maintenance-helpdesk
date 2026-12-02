@@ -5,7 +5,7 @@ from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-from app.models.unit import Unit
+from app.models.address import Address
 
 
 class RequestCategory(str, Enum):
@@ -55,7 +55,8 @@ class MaintenanceRequest(Base):
     status: Mapped[RequestStatus] = mapped_column(
         enum_column(RequestStatus), default=RequestStatus.OPEN, index=True
     )
-    unit_id: Mapped[int] = mapped_column(ForeignKey("units.id"), index=True)
+    contact_phone: Mapped[str | None] = mapped_column(String(20))
+    address_id: Mapped[int] = mapped_column(ForeignKey("addresses.id"), index=True)
     created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     assigned_to_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id"), index=True
@@ -69,4 +70,4 @@ class MaintenanceRequest(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    unit: Mapped[Unit] = relationship(lazy="selectin")
+    address: Mapped[Address] = relationship(lazy="selectin")
