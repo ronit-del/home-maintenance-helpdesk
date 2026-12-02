@@ -5,8 +5,9 @@ import { useState } from "react";
 import {
     Body, Button, Card, ErrorText, Field, Loading, Screen, StatusBadge, Title,
 } from "@/components/ui";
-import { api, errorMessage } from "@/lib/api";
-import type { MaintenanceRequest, Status } from "@/lib/types";
+import { errorMessage } from "@/services/api";
+import type { Status } from "@/lib/types";
+import { requestService } from "@/services";
 
 export default function JobDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,17 +17,17 @@ export default function JobDetails() {
 
     const { data, isLoading, error } = useQuery({
         queryKey: ["requests", id],
-        queryFn: async () => (await api.get<MaintenanceRequest>(`/requests/${id}`)).data,
+        queryFn: async () => (await requestService.getById(id)),
     });
 
     const refresh = () => queryClient.invalidateQueries({ queryKey: ["requests"] });
-    const accept = useMutation({ mutationFn: () => api.post(`/requests/${id}/accept`), onSuccess: refresh });
+    const accept = useMutation({ mutationFn: () => requestService.acceptJob(id), onSuccess: refresh });
     const decline = useMutation({
-        mutationFn: () => api.post(`/requests/${id}/decline`, { reason }),
+        mutationFn: () => requestService.declineJob(id, reason),
         onSuccess: refresh,
     });
     const change = useMutation({
-        mutationFn: (status: Status) => api.patch(`/requests/${id}/status`, { status }),
+        mutationFn: (status: Status) => requestService.updateStatus(id, status),
         onSuccess: refresh,
     });
 

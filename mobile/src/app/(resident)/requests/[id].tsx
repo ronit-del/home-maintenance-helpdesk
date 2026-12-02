@@ -4,8 +4,9 @@ import { useLocalSearchParams } from "expo-router";
 import {
     Body, Button, Card, ErrorText, Loading, Screen, StatusBadge, Title,
 } from "@/components/ui";
-import { api, errorMessage } from "@/lib/api";
-import type { MaintenanceRequest, Status } from "@/lib/types";
+import { errorMessage } from "@/services/api";
+import type { Status } from "@/lib/types";
+import { requestService } from "@/services";
 
 export default function RequestDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -13,11 +14,11 @@ export default function RequestDetails() {
 
     const { data, isLoading, error } = useQuery({
         queryKey: ["requests", id],
-        queryFn: async () => (await api.get<MaintenanceRequest>(`/requests/${id}`)).data,
+        queryFn: async () => (await requestService.getById(id)),
     });
 
     const change = useMutation({
-        mutationFn: (status: Status) => api.patch(`/requests/${id}/status`, { status }),
+        mutationFn: (status: Status) => requestService.updateStatus(id, status),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["requests"] }),
     });
 

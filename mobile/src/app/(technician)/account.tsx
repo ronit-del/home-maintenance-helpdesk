@@ -3,7 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/design";
 import { Button, colors } from "@/components/ui";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/services/auth";
 
 export default function Account() {
     const { user, logout } = useAuth();

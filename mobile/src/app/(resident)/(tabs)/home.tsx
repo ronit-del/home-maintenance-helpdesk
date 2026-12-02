@@ -11,9 +11,10 @@ import {
     Avatar, IconBadge, RequestCard, SectionHeader, TAB_SPACE, capitalize, categoryIcons,
 } from "@/components/design";
 import { Body, ErrorText, Loading, colors, radius } from "@/components/ui";
-import { api, errorMessage } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { errorMessage } from "@/services/api";
+import { useAuth } from "@/services/auth";
 import type { Category, MaintenanceRequest } from "@/lib/types";
+import { requestService } from "@/services";
 
 const categories = Object.keys(categoryIcons) as Category[];
 const finished = ["closed", "cancelled"];
@@ -25,14 +26,14 @@ export default function ResidentHome() {
 
     const { data, isLoading, error, refetch, isRefetching } = useQuery({
         queryKey: ["requests"],
-        queryFn: async () => (await api.get<MaintenanceRequest[]>("/requests")).data,
+        queryFn: () => requestService.list(),
     });
 
     if (isLoading) return <Loading />;
 
     const term = search.trim().toLowerCase();
     const active = (data ?? []).filter(
-        (r) => !finished.includes(r.status) && r.title.toLowerCase().includes(term),
+        (r: MaintenanceRequest) => !finished.includes(r.status) && r.title.toLowerCase().includes(term),
     );
 
     return (
@@ -75,7 +76,7 @@ export default function ResidentHome() {
                 {user && user.unit_id === null && (
                     <View style={{ backgroundColor: colors.warningBg, borderRadius: radius.card, padding: 14 }}>
                         <Text style={{ color: colors.warningText }}>
-                            Your flat hasn't been assigned yet. Ask your manager before reporting a problem.
+                            {"Your flat hasn't been assigned yet. Ask your manager before reporting a problem."}
                         </Text>
                     </View>
                 )}
@@ -139,7 +140,7 @@ export default function ResidentHome() {
                     {!error && active.length === 0 && (
                         <Body muted>{term ? "No matching requests." : "No active requests."}</Body>
                     )}
-                    {active.map((item) => (
+                    {active.map((item: MaintenanceRequest) => (
                         <RequestCard
                             key={item.id}
                             item={item}

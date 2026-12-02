@@ -5,16 +5,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Avatar, RequestCard, SectionHeader } from "@/components/design";
 import { Body, ErrorText, Loading, colors } from "@/components/ui";
-import { api, errorMessage } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
-import type { MaintenanceRequest } from "@/lib/types";
+import { errorMessage } from "@/services/api";
+import { useAuth } from "@/services/auth";
+import { requestService } from "@/services";
 
 export default function Jobs() {
     const router = useRouter();
     const { user } = useAuth();
     const { data, isLoading, error, refetch, isRefetching } = useQuery({
         queryKey: ["requests"],
-        queryFn: async () => (await api.get<MaintenanceRequest[]>("/requests")).data,
+        queryFn: () => requestService.list(),
     });
 
     if (isLoading) return <Loading />;

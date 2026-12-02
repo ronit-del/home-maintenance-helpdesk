@@ -1,0 +1,42 @@
+import type { Category, MaintenanceRequest, Status } from "@/lib/types";
+import { apiClient } from "./api";
+
+export const requestService = {
+    async list(): Promise<MaintenanceRequest[]> {
+        const { data } = await apiClient.get<MaintenanceRequest[]>("/requests");
+        return data;
+    },
+
+    async getById(id: string | number): Promise<MaintenanceRequest> {
+        const { data } = await apiClient.get<MaintenanceRequest>(`/requests/${id}`);
+        return data;
+    },
+
+    async create(payload: {
+        title: string;
+        description: string;
+        category: Category;
+    }): Promise<MaintenanceRequest> {
+        const { data } = await apiClient.post<MaintenanceRequest>("/requests", payload);
+        return data;
+    },
+
+    async updateStatus(id: string | number, status: Status): Promise<MaintenanceRequest> {
+        const { data } = await apiClient.patch<MaintenanceRequest>(`/requests/${id}/status`, {
+            status,
+        });
+        return data;
+    },
+
+    async acceptJob(id: string | number): Promise<MaintenanceRequest> {
+        const { data } = await apiClient.post<MaintenanceRequest>(`/requests/${id}/accept`);
+        return data;
+    },
+
+    async declineJob(id: string | number, reason: string): Promise<MaintenanceRequest> {
+        const { data } = await apiClient.post<MaintenanceRequest>(`/requests/${id}/decline`, {
+            reason,
+        });
+        return data;
+    },
+};

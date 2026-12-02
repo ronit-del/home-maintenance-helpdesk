@@ -1,7 +1,7 @@
 import { Redirect, Stack } from "expo-router";
 
 import { Loading, colors } from "@/components/ui";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/services/auth";
 
 export default function TechnicianLayout() {
     const { user, ready } = useAuth();

@@ -1,7 +1,7 @@
 import { Redirect } from "expo-router";
 
 import { Body, Button, Loading, Screen, Title } from "@/components/ui";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/services/auth";
 
 export default function Index() {
     const { user, ready, logout } = useAuth();

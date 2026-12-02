@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Body, Button, ErrorText, Field, Screen, colors } from "@/components/ui";
-import { api, errorMessage } from "@/lib/api";
+import { errorMessage } from "@/services/api";
 import type { Category } from "@/lib/types";
+import { requestService } from "@/services";
 
 const categories: Category[] = [
     "plumbing", "electrical", "carpentry", "appliance", "cleaning", "other",
@@ -22,7 +23,7 @@ export default function NewRequest() {
     );
 
     const create = useMutation({
-        mutationFn: () => api.post("/requests", { title, description, category }),
+        mutationFn: () => requestService.create({ title, description, category: category! }),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["requests"] });
             router.back();

@@ -1,0 +1,24 @@
+import type { User } from "@/lib/types";
+import { apiClient } from "./api";
+
+export const authService = {
+    async login(email: string, password: string): Promise<{ access_token: string }> {
+        const form = new URLSearchParams({ username: email.trim(), password });
+        const { data } = await apiClient.post<{ access_token: string }>("/auth/login", form);
+        return data;
+    },
+
+    async register(name: string, email: string, password: string): Promise<User> {
+        const { data } = await apiClient.post<User>("/auth/register", {
+            name: name.trim(),
+            email: email.trim(),
+            password,
+        });
+        return data;
+    },
+
+    async getMe(): Promise<User> {
+        const { data } = await apiClient.get<User>("/auth/me");
+        return data;
+    },
+};

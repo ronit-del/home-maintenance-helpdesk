@@ -6,8 +6,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Chip, RequestCard, TAB_SPACE } from "@/components/design";
 import { Body, ErrorText, Loading, colors } from "@/components/ui";
-import { api, errorMessage } from "@/lib/api";
+import { errorMessage } from "@/services/api";
 import type { MaintenanceRequest } from "@/lib/types";
+import { requestService } from "@/services";
 
 const filters = {
     All: () => true,
@@ -21,7 +22,7 @@ export default function Requests() {
     const [filter, setFilter] = useState<Filter>("All");
     const { data, isLoading, error, refetch, isRefetching } = useQuery({
         queryKey: ["requests"],
-        queryFn: async () => (await api.get<MaintenanceRequest[]>("/requests")).data,
+        queryFn: () => requestService.list(),
     });
 
     if (isLoading) return <Loading />;

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export const api = axios.create({
+export const apiClient = axios.create({
     baseURL: process.env.EXPO_PUBLIC_API_URL,
     timeout: 15000,
 });
@@ -16,15 +16,14 @@ export const setUnauthorizedHandler = (fn: () => void) => {
     onUnauthorized = fn;
 };
 
-api.interceptors.request.use((config) => {
+apiClient.interceptors.request.use((config) => {
     if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;
 });
 
-api.interceptors.response.use(
+apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        // An expired token logs the user out
         if (error.response?.status === 401 && token) onUnauthorized?.();
         return Promise.reject(error);
     },

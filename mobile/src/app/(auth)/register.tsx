@@ -3,8 +3,8 @@ import { useState } from "react";
 
 import { AuthShell } from "@/components/design";
 import { Body, Button, ErrorText, Field } from "@/components/ui";
-import { errorMessage } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { errorMessage } from "@/services/api";
+import { useAuth } from "@/services/auth";
 
 export default function Register() {
     const { register } = useAuth();

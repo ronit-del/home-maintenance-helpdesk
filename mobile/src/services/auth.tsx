@@ -3,9 +3,9 @@ import {
     createContext, useCallback, useContext, useEffect, useState, type ReactNode,
 } from "react";
 
-import { api, setApiToken, setUnauthorizedHandler } from "@/lib/api";
-import { clearToken, getStoredToken, storeToken } from "@/lib/storage";
+import { clearToken, getStoredToken, storeToken } from "@/services/storage";
 import type { User } from "@/lib/types";
+import { authService, setApiToken, setUnauthorizedHandler } from "@/services";
 
 interface AuthContextValue {
     user: User | null;
@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (saved) {
                 setApiToken(saved);
                 try {
-                    setUser((await api.get<User>("/auth/me")).data);
+                    setUser(await authService.getMe());
                 } catch {
                     setApiToken(null);
                     await clearToken();
@@ -49,20 +49,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [logout]);
 
     const login = async (email: string, password: string) => {
-        const form = new URLSearchParams({ username: email.trim(), password });
-        const { data } = await api.post<{ access_token: string }>("/auth/login", form);
-        setApiToken(data.access_token);
+        const { access_token } = await authService.login(email, password);
+        setApiToken(access_token);
         try {
-            setUser((await api.get<User>("/auth/me")).data);
+            setUser(await authService.getMe());
         } catch (error) {
             setApiToken(null);
             throw error;
         }
-        await storeToken(data.access_token);
+        await storeToken(access_token);
     };
 
     const register = async (name: string, email: string, password: string) => {
-        await api.post("/auth/register", { name: name.trim(), email: email.trim(), password });
+        await authService.register(name, email, password);
         await login(email, password);
     };
 
