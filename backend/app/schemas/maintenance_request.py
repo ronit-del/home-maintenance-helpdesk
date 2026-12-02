@@ -28,6 +28,14 @@ class RequestPriorityUpdate(BaseModel):
     priority: RequestPriority
 
 
+class RequestDecline(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)
+    ]
+
+
 class RequestStatusUpdate(BaseModel):
     status: RequestStatus
 
@@ -44,5 +52,7 @@ class RequestRead(BaseModel):
     unit: UnitRead
     created_by_id: int
     assigned_to_id: int | None
+    accepted_at: datetime | None
+    decline_reason: str | None
     created_at: datetime
     updated_at: datetime

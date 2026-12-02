@@ -60,6 +60,8 @@ class MaintenanceRequest(Base):
     assigned_to_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id"), index=True
     )
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decline_reason: Mapped[str | None] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

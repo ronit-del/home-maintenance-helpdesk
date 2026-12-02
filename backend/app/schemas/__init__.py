@@ -2,6 +2,7 @@ from app.schemas.maintenance_request import (
     RequestAssign,
     RequestCreate,
     RequestPriorityUpdate,
+    RequestDecline,
     RequestRead,
     RequestStatusUpdate,
 )
@@ -23,6 +24,7 @@ __all__ = [
     "RequestAssign",
     "RequestCreate",
     "RequestPriorityUpdate",
+    "RequestDecline",
     "RequestRead",
     "RequestStatusUpdate",
     "TechnicianCreate",

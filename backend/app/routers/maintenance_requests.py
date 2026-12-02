@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
-
+from datetime import datetime, timezone
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
 from app.models import *
@@ -115,6 +115,8 @@ def assign_request(
 
     item.assigned_to_id = technician.id
     item.status = S.ASSIGNED
+    item.accepted_at = None  # the new technician must accept
+    item.decline_reason = None
     return save(db, item)
 
 
@@ -160,5 +162,50 @@ def update_status(
     if not actors & allowed:
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
+    if (
+        item.status == S.ASSIGNED
+        and data.status == S.IN_PROGRESS
+        and item.accepted_at is None
+    ):
+        raise HTTPException(status_code=409, detail="Accept the job first")
+
     item.status = data.status
+    return save(db, item)
+
+
+def get_assigned_job(db: Session, request_id: int, user: User) -> MaintenanceRequest:
+    item = get_request_or_404(db, request_id, user, lock=True)
+    if item.assigned_to_id != user.id or item.status != S.ASSIGNED:
+        raise HTTPException(status_code=409, detail="This job can't be changed now")
+    return item
+
+
+@router.post("/{request_id}/accept", response_model=RequestRead)
+def accept_job(
+    request_id: int,
+    user: User = Depends(require_roles(UserRole.TECHNICIAN)),
+    db: Session = Depends(get_db),
+):
+    item = get_assigned_job(db, request_id, user)
+    if item.accepted_at is not None:
+        raise HTTPException(status_code=409, detail="Job already accepted")
+
+    item.accepted_at = datetime.now(timezone.utc)
+    return save(db, item)
+
+
+@router.post("/{request_id}/decline", response_model=RequestRead)
+def decline_job(
+    request_id: int,
+    data: RequestDecline,
+    user: User = Depends(require_roles(UserRole.TECHNICIAN)),
+    db: Session = Depends(get_db),
+):
+    item = get_assigned_job(db, request_id, user)
+    if item.accepted_at is not None:
+        raise HTTPException(status_code=409, detail="Accepted jobs can't be declined")
+
+    item.assigned_to_id = None
+    item.status = S.OPEN
+    item.decline_reason = data.reason
     return save(db, item)
