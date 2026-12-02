@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, LayoutDashboard, LogOut, Users, Wrench } from "lucide-react";
+import { ClipboardList, LayoutDashboard, LogOut, Users, Wrench } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { activeThemeName, applyTheme } from "../theme";
@@ -8,7 +8,6 @@ import { useState } from "react";
 const navItems = [
     { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
     { to: "/requests", label: "Requests", icon: ClipboardList },
-    { to: "/units", label: "Units", icon: Building2 },
     { to: "/users", label: "Users & Techs", icon: Users },
 ];
 

@@ -1,25 +1,30 @@
-import type { Role, User } from "../lib/types";
+import type { AddressInput, Role, User } from "../lib/types";
 import { apiClient } from "./client";
 
 export const usersApi = {
-    async list(role?: Role): Promise<User[]> {
-        const url = role ? `/users?role=${role}` : "/users";
-        const { data } = await apiClient.get<User[]>(url);
+    async list(role?: Role, city?: string): Promise<User[]> {
+        const params = new URLSearchParams();
+        if (role) params.set("role", role);
+        if (city) params.set("city", city);
+        const qs = params.toString();
+        const { data } = await apiClient.get<User[]>(qs ? `/users?${qs}` : "/users");
         return data;
     },
 
     async createTechnician(payload: {
         name: string;
         email: string;
+        phone?: string;
         password: string;
+        address: AddressInput;
     }): Promise<User> {
         const { data } = await apiClient.post<User>("/users/technicians", payload);
         return data;
     },
 
-    async assignUnit(userId: number, unitId: number | null): Promise<User> {
-        const { data } = await apiClient.patch<User>(`/users/${userId}/unit`, {
-            unit_id: unitId,
+    async updateAddress(userId: number, addressId: number | null): Promise<User> {
+        const { data } = await apiClient.patch<User>(`/users/${userId}/address`, {
+            address_id: addressId,
         });
         return data;
     },

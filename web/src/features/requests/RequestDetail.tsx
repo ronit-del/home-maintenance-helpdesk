@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PriorityBadge, StatusBadge } from "../../components/Badges";
 import { errorMessage } from "../../api";
-import type { Priority, Status } from "../../lib/types";
+import { formatAddress, type Priority, type Status } from "../../lib/types";
 import { requestsApi, usersApi } from "../../api";
 
 export function RequestDetail() {
@@ -76,9 +76,14 @@ export function RequestDetail() {
                     }}
                 >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontSize: "13px", color: "var(--color-muted)", fontWeight: 600 }}>
-                            Request #{req.id} · Flat {req.unit.building}-{req.unit.flat_number}
-                        </span>
+                        <div style={{ fontSize: "14px", color: "var(--color-muted)" }}>
+                            <strong>Service Address:</strong> {formatAddress(req.address)}
+                        </div>
+                        {req.contact_phone && (
+                            <div style={{ fontSize: "14px", color: "var(--color-muted)" }}>
+                                <strong>Contact Phone:</strong> {req.contact_phone}
+                            </div>
+                        )}
                         <StatusBadge status={req.status} />
                     </div>
 
@@ -134,11 +139,19 @@ export function RequestDetail() {
                             }}
                         >
                             <option value="">-- Select Technician --</option>
-                            {technicians.map((t) => (
-                                <option key={t.id} value={t.id}>
-                                    {t.name} ({t.email})
-                                </option>
-                            ))}
+                            {technicians
+                                .slice()
+                                .sort((a, b) => {
+                                    const aMatch = a.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? 1 : 0;
+                                    const bMatch = b.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? 1 : 0;
+                                    return bMatch - aMatch;
+                                })
+                                .map((t) => (
+                                    <option key={t.id} value={t.id}>
+                                        {t.name} — {t.address?.city ?? "No city"}{t.address?.area_locality ? ` (${t.address.area_locality})` : ""}{" "}
+                                        {t.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? "★ Same City" : ""}
+                                    </option>
+                                ))}
                         </select>
                         <button
                             disabled={!canAssign || !techId || assignMutation.isPending}

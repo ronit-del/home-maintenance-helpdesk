@@ -6,6 +6,7 @@ import { Login } from "./features/auth/Login";
 import { Overview } from "./features/dashboard/Overview";
 import { RequestDetail } from "./features/requests/RequestDetail";
 import { RequestsList } from "./features/requests/RequestsList";
+import { Users } from "./features/users/Users";
 
 const queryClient = new QueryClient();
 
@@ -34,8 +35,7 @@ export default function App() {
                             <Route index element={<Overview />} />
                             <Route path="requests" element={<RequestsList />} />
                             <Route path="requests/:id" element={<RequestDetail />} />
-                            <Route path="units" element={<div>Units Management (Coming Next)</div>} />
-                            <Route path="users" element={<div>Users & Technicians Management (Coming Next)</div>} />
+                            <Route path="users" element={<Users />} />
                         </Route>
                     </Routes>
                 </BrowserRouter>

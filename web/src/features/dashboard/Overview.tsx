@@ -165,7 +165,7 @@ export function Overview() {
                                         </Link>
                                     </td>
                                     <td style={{ padding: "12px 8px" }}>
-                                        {r.unit.building}-{r.unit.flat_number}
+                                        {r.address.area_locality}, {r.address.city} ({r.address.postal_code})
                                     </td>
                                     <td style={{ padding: "12px 8px" }}>
                                         <PriorityBadge priority={r.priority} />
