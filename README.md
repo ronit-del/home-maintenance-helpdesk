@@ -7,7 +7,7 @@ managers assign them and technicians fix them.
 
 ## Planned Features
 
-- [ ] Login with resident, technician and manager roles
+- [x] Login with resident, technician and manager roles
 - [ ] Create and track maintenance requests
 - [ ] Assign technicians and update job status
 - [ ] Photos, comments and notifications
