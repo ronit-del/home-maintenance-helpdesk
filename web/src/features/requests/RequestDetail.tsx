@@ -1,34 +1,34 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { errorMessage, requestsApi, usersApi } from "../../api";
 import { PriorityBadge, StatusBadge } from "../../components/Badges";
-import { errorMessage } from "../../api";
-import { formatAddress, type Priority, type Status } from "../../lib/types";
-import { requestsApi, usersApi } from "../../api";
+import { formatAddress, formatCurrency, type Priority, type Status } from "../../lib/types";
 
 export function RequestDetail() {
     const { id } = useParams<{ id: string }>();
     const queryClient = useQueryClient();
-    const [techDraft, setTechDraft] = useState<{ id: string; value: string } | null>(null);
-    const [priorityDraft, setPriorityDraft] = useState<{ id: string; value: Priority } | null>(null);
+    const [techId, setTechId] = useState<string>("");
+    const [priority, setPriority] = useState<Priority>("medium");
 
     const { data: req, isLoading } = useQuery({
         queryKey: ["requests", id],
-        queryFn: async () => (await requestsApi.getById(id!)),
+        queryFn: () => requestsApi.getById(id!),
+        enabled: Boolean(id),
     });
 
     const { data: technicians = [] } = useQuery({
         queryKey: ["users", "technician"],
-        queryFn: async () => (await usersApi.list("technician")),
+        queryFn: () => usersApi.list("technician"),
     });
 
-    const techId = techDraft !== null && techDraft.id === id
-        ? techDraft.value
-        : (req?.assigned_to_id ? String(req.assigned_to_id) : "");
-    const priority = priorityDraft !== null && priorityDraft.id === id
-        ? priorityDraft.value
-        : (req?.priority ?? "medium");
+    useEffect(() => {
+        if (req) {
+            setTechId(req.assigned_to_id ? String(req.assigned_to_id) : "");
+            setPriority(req.priority);
+        }
+    }, [req]);
 
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ["requests"] });
 
@@ -52,18 +52,32 @@ export function RequestDetail() {
     const canAssign = ["open", "assigned", "in_progress"].includes(req.status);
     const isFinished = ["closed", "cancelled"].includes(req.status);
 
+    const sortedTechnicians = technicians.slice().sort((a, b) => {
+        const aMatch = a.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? 1 : 0;
+        const bMatch = b.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? 1 : 0;
+        return bMatch - aMatch;
+    });
+
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
             <Link
                 to="/requests"
-                style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: "var(--color-primary)", textDecoration: "none", fontWeight: 600, fontSize: "14px" }}
+                style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    color: "var(--color-primary)",
+                    textDecoration: "none",
+                    fontWeight: 600,
+                    fontSize: "14px",
+                }}
             >
                 <ArrowLeft size={16} /> Back to Requests
             </Link>
 
             {/* Two-Column Detail Grid */}
             <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "24px", alignItems: "start" }}>
-                {/* Left: Problem Details */}
+                {/* Left: Problem & Service Details */}
                 <div
                     style={{
                         backgroundColor: "var(--color-card)",
@@ -76,29 +90,78 @@ export function RequestDetail() {
                     }}
                 >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <div style={{ fontSize: "14px", color: "var(--color-muted)" }}>
-                            <strong>Service Address:</strong> {formatAddress(req.address)}
-                        </div>
-                        {req.contact_phone && (
-                            <div style={{ fontSize: "14px", color: "var(--color-muted)" }}>
-                                <strong>Contact Phone:</strong> {req.contact_phone}
-                            </div>
-                        )}
+                        <span style={{ fontSize: "13px", color: "var(--color-muted)", fontWeight: 600 }}>
+                            Request #{req.id} · {req.address.city}
+                        </span>
                         <StatusBadge status={req.status} />
                     </div>
 
                     <h1 style={{ fontSize: "22px", fontWeight: 700 }}>{req.title}</h1>
                     <p style={{ fontSize: "15px", lineHeight: 1.6 }}>{req.description}</p>
 
-                    <div style={{ display: "flex", gap: "12px", alignItems: "center", paddingTop: "8px", borderTop: "1px solid var(--color-border)" }}>
+                    {/* Service & Pricing Breakdown */}
+                    <div
+                        style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: "12px",
+                            alignItems: "center",
+                            paddingTop: "12px",
+                            borderTop: "1px solid var(--color-border)",
+                        }}
+                    >
                         <span style={{ fontSize: "13px", color: "var(--color-muted)" }}>
-                            Category: <strong style={{ color: "var(--color-text)", textTransform: "capitalize" }}>{req.category}</strong>
+                            Category: <strong style={{ color: "var(--color-text)" }}>{req.category.name}</strong>
+                            {req.subcategory &&
+                                ` — ${req.subcategory.name} (${req.quantity} ${req.subcategory.unit_label})`}
+                        </span>
+                        <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--color-primary)" }}>
+                            Est. Total: {formatCurrency(req.estimated_total)}
                         </span>
                         <PriorityBadge priority={req.priority} />
                     </div>
 
+                    {req.selected_addons.length > 0 && (
+                        <div style={{ fontSize: "13px", color: "var(--color-muted)" }}>
+                            <strong style={{ color: "var(--color-text)" }}>Selected Add-ons:</strong>{" "}
+                            {req.selected_addons.map((a) => `${a.name} (+${formatCurrency(a.price)})`).join(", ")}
+                        </div>
+                    )}
+
+                    {/* Exact Service Address & Contact */}
+                    <div
+                        style={{
+                            padding: "14px",
+                            borderRadius: "12px",
+                            backgroundColor: "var(--color-background)",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "6px",
+                            fontSize: "13px",
+                        }}
+                    >
+                        <div>
+                            <strong>Service Address:</strong>{" "}
+                            <span style={{ color: "var(--color-muted)" }}>{formatAddress(req.address)}</span>
+                        </div>
+                        {req.contact_phone && (
+                            <div>
+                                <strong>Contact Phone:</strong>{" "}
+                                <span style={{ color: "var(--color-muted)" }}>{req.contact_phone}</span>
+                            </div>
+                        )}
+                    </div>
+
                     {req.decline_reason && (
-                        <div style={{ padding: "12px 16px", borderRadius: "10px", backgroundColor: "#FEE2E2", color: "#7F1D1D", fontSize: "14px" }}>
+                        <div
+                            style={{
+                                padding: "12px 16px",
+                                borderRadius: "10px",
+                                backgroundColor: "#FEE2E2",
+                                color: "#7F1D1D",
+                                fontSize: "14px",
+                            }}
+                        >
                             <strong>Previously declined by technician:</strong> {req.decline_reason}
                         </div>
                     )}
@@ -130,28 +193,28 @@ export function RequestDetail() {
                         <select
                             disabled={!canAssign}
                             value={techId}
-                            onChange={(e) => setTechDraft({ id: id!, value: e.target.value })}
+                            onChange={(e) => setTechId(e.target.value)}
                             style={{
                                 padding: "10px",
                                 borderRadius: "var(--radius-input)",
                                 border: "1px solid var(--color-border)",
+                                backgroundColor: "var(--color-card)",
+                                color: "var(--color-text)",
                                 fontSize: "14px",
                             }}
                         >
                             <option value="">-- Select Technician --</option>
-                            {technicians
-                                .slice()
-                                .sort((a, b) => {
-                                    const aMatch = a.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? 1 : 0;
-                                    const bMatch = b.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? 1 : 0;
-                                    return bMatch - aMatch;
-                                })
-                                .map((t) => (
+                            {sortedTechnicians.map((t) => {
+                                const isSameCity =
+                                    t.address?.city?.toLowerCase() === req.address.city.toLowerCase();
+                                return (
                                     <option key={t.id} value={t.id}>
-                                        {t.name} — {t.address?.city ?? "No city"}{t.address?.area_locality ? ` (${t.address.area_locality})` : ""}{" "}
-                                        {t.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? "★ Same City" : ""}
+                                        {t.name} — {t.address?.city ?? "No city"}
+                                        {t.address?.area_locality ? ` (${t.address.area_locality})` : ""}
+                                        {isSameCity ? " ★ Same City" : ""}
                                     </option>
-                                ))}
+                                );
+                            })}
                         </select>
                         <button
                             disabled={!canAssign || !techId || assignMutation.isPending}
@@ -170,7 +233,11 @@ export function RequestDetail() {
                         >
                             {assignMutation.isPending ? "Assigning..." : "Assign Technician"}
                         </button>
-                        {assignMutation.error && <div style={{ color: "var(--color-danger)", fontSize: "12px" }}>{errorMessage(assignMutation.error)}</div>}
+                        {assignMutation.error && (
+                            <div style={{ color: "var(--color-danger)", fontSize: "12px" }}>
+                                {errorMessage(assignMutation.error)}
+                            </div>
+                        )}
                     </div>
 
                     {/* Priority Selector */}
@@ -181,13 +248,15 @@ export function RequestDetail() {
                             value={priority}
                             onChange={(e) => {
                                 const next = e.target.value as Priority;
-                                setPriorityDraft({ id: id!, value: next });
+                                setPriority(next);
                                 priorityMutation.mutate(next);
                             }}
                             style={{
                                 padding: "10px",
                                 borderRadius: "var(--radius-input)",
                                 border: "1px solid var(--color-border)",
+                                backgroundColor: "var(--color-card)",
+                                color: "var(--color-text)",
                                 fontSize: "14px",
                             }}
                         >
@@ -200,7 +269,15 @@ export function RequestDetail() {
 
                     {/* Status Actions */}
                     {!isFinished && (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "8px", paddingTop: "12px", borderTop: "1px solid var(--color-border)" }}>
+                        <div
+                            style={{
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "8px",
+                                paddingTop: "12px",
+                                borderTop: "1px solid var(--color-border)",
+                            }}
+                        >
                             {req.status === "resolved" && (
                                 <>
                                     <button

@@ -8,6 +8,7 @@ import { useState } from "react";
 const navItems = [
     { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
     { to: "/requests", label: "Requests", icon: ClipboardList },
+    { to: "/services", label: "Services", icon: Wrench },
     { to: "/users", label: "Users & Techs", icon: Users },
 ];
 

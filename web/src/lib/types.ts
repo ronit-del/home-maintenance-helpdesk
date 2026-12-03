@@ -1,7 +1,7 @@
 export type Role = "resident" | "technician" | "manager";
 export type Status = "open" | "assigned" | "in_progress" | "resolved" | "closed" | "cancelled";
 export type Priority = "low" | "medium" | "high" | "urgent";
-export type Category = "plumbing" | "electrical" | "carpentry" | "appliance" | "cleaning" | "other";
+export type PricingType = "fixed" | "hourly" | "per_room" | "per_sqft";
 
 export interface AddressInput {
     label?: string | null;
@@ -31,11 +31,61 @@ export interface User {
     created_at: string;
 }
 
+export interface Subcategory {
+    id: number;
+    category_id: number;
+    name: string;
+    description: string | null;
+    base_price: string | number;
+    pricing_type: PricingType;
+    unit_label: string;
+    min_quantity: number;
+    sort_order: number;
+    is_active: boolean;
+}
+
+export interface ServiceAddon {
+    id: number;
+    category_id: number;
+    subcategory_id: number | null;
+    name: string;
+    description: string | null;
+    price: string | number;
+    is_active: boolean;
+}
+
+export interface CategorySummary {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    icon: string;
+}
+
+export interface Category extends CategorySummary {
+    sort_order: number;
+    is_active: boolean;
+    subcategories: Subcategory[];
+    addons: ServiceAddon[];
+}
+
+export interface SelectedAddonSnapshot {
+    id: number;
+    name: string;
+    price: string | number;
+}
+
 export interface MaintenanceRequest {
     id: number;
     title: string;
     description: string;
-    category: Category;
+    category_id: number;
+    category: CategorySummary;
+    subcategory_id: number | null;
+    subcategory: Subcategory | null;
+    quantity: number;
+    selected_addons: SelectedAddonSnapshot[];
+    estimated_total: string | number;
     priority: Priority;
     status: Status;
     contact_phone?: string | null;
@@ -62,4 +112,9 @@ export function formatAddress(a?: Partial<Address> | null): string {
     ]
         .filter(Boolean)
         .join(", ");
+}
+
+export function formatCurrency(amount: string | number): string {
+    const num = typeof amount === "string" ? parseFloat(amount) : amount;
+    return `₹${(Number.isNaN(num) ? 0 : num).toFixed(2)}`;
 }
