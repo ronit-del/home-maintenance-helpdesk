@@ -20,6 +20,7 @@ app.add_middleware(
 app.include_router(address.router)
 app.include_router(auth.router)
 app.include_router(maintenance_requests.router)
+app.include_router(service_catalog.router)
 app.include_router(users.router)
 
 

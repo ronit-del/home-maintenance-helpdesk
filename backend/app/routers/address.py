@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.models import Address, User
-from app.schemas.address import AddressCreate, AddressRead
+from app.models import *
+from app.schemas import *
 
 router = APIRouter(prefix="/addresses", tags=["addresses"])
 

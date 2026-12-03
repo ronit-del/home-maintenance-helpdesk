@@ -6,6 +6,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
 from app.models import *
 from app.schemas import *
+from decimal import Decimal
 
 router = APIRouter(prefix="/requests", tags=["maintenance requests"])
 
@@ -59,6 +60,54 @@ def create_request(
     user: User = Depends(require_roles(UserRole.RESIDENT)),
     db: Session = Depends(get_db),
 ):
+    category = db.get(Category, data.category_id)
+    if category is None or not category.is_active:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    subcategory = None
+    base_total = Decimal("0.00")
+    if data.subcategory_id is not None:
+        subcategory = db.get(Subcategory, data.subcategory_id)
+        if (
+            subcategory is None
+            or not subcategory.is_active
+            or subcategory.category_id != category.id
+        ):
+            raise HTTPException(status_code=404, detail="Subcategory not found")
+
+        if data.quantity < subcategory.min_quantity:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Minimum quantity for {subcategory.name} is {subcategory.min_quantity}",
+            )
+
+        if subcategory.pricing_type == PricingType.FIXED:
+            base_total = Decimal(subcategory.base_price)
+        else:
+            base_total = Decimal(subcategory.base_price) * data.quantity
+
+    addon_snapshots = []
+    addons_total = Decimal("0.00")
+    if data.addon_ids:
+        unique_ids = list(dict.fromkeys(data.addon_ids))
+        addons = db.scalars(
+            select(ServiceAddon).where(
+                ServiceAddon.id.in_(unique_ids),
+                ServiceAddon.category_id == category.id,
+                ServiceAddon.is_active.is_(True),
+            )
+        ).all()
+        if len(addons) != len(unique_ids):
+            raise HTTPException(
+                status_code=400, detail="One or more add-ons are invalid"
+            )
+
+        for addon in addons:
+            addons_total += Decimal(addon.price)
+            addon_snapshots.append(
+                {"id": addon.id, "name": addon.name, "price": float(addon.price)}
+            )
+
     if data.address is not None:
         addr = Address(**data.address.model_dump(), user_id=user.id)
         db.add(addr)
@@ -75,7 +124,11 @@ def create_request(
     item = MaintenanceRequest(
         title=data.title,
         description=data.description,
-        category=data.category,
+        category_id=category.id,
+        subcategory_id=subcategory.id if subcategory else None,
+        quantity=data.quantity,
+        selected_addons=addon_snapshots,
+        estimated_total=base_total + addons_total,
         contact_phone=data.contact_phone or user.phone,
         address_id=address_id,
         created_by_id=user.id,

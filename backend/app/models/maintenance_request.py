@@ -1,20 +1,23 @@
 from datetime import datetime
+from decimal import Decimal
 from enum import Enum
 
-from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, String, Text, func
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    Enum as SAEnum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.models.address import Address
-
-
-class RequestCategory(str, Enum):
-    PLUMBING = "plumbing"
-    ELECTRICAL = "electrical"
-    CARPENTRY = "carpentry"
-    APPLIANCE = "appliance"
-    CLEANING = "cleaning"
-    OTHER = "other"
+from app.models.service_catalog import Category, Subcategory
 
 
 class RequestPriority(str, Enum):
@@ -48,7 +51,16 @@ class MaintenanceRequest(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(150))
     description: Mapped[str] = mapped_column(Text)
-    category: Mapped[RequestCategory] = mapped_column(enum_column(RequestCategory))
+
+    # Dynamic Category, Subcategory & Pricing Snapshot
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), index=True)
+    subcategory_id: Mapped[int | None] = mapped_column(
+        ForeignKey("subcategories.id"), index=True
+    )
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    selected_addons: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    estimated_total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
+
     priority: Mapped[RequestPriority] = mapped_column(
         enum_column(RequestPriority), default=RequestPriority.MEDIUM
     )
@@ -71,3 +83,5 @@ class MaintenanceRequest(Base):
     )
 
     address: Mapped[Address] = relationship(lazy="selectin")
+    category: Mapped[Category] = relationship(lazy="selectin")
+    subcategory: Mapped[Subcategory | None] = relationship(lazy="selectin")

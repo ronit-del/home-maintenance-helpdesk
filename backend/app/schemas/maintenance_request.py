@@ -1,10 +1,18 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.models import RequestCategory, RequestPriority, RequestStatus
+from app.models import RequestPriority, RequestStatus
 from app.schemas.address import AddressCreate, AddressRead
+from app.schemas.service_catalog import CategorySummary, SubcategoryRead
+
+
+class SelectedAddonSnapshot(BaseModel):
+    id: int
+    name: str
+    price: Decimal
 
 
 class RequestCreate(BaseModel):
@@ -16,7 +24,10 @@ class RequestCreate(BaseModel):
     description: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2000)
     ]
-    category: RequestCategory
+    category_id: int
+    subcategory_id: int | None = None
+    quantity: int = Field(default=1, ge=1, le=500)
+    addon_ids: list[int] = Field(default_factory=list)
     contact_phone: Annotated[
         str | None, StringConstraints(strip_whitespace=True, max_length=20)
     ] = None
@@ -56,7 +67,13 @@ class RequestRead(BaseModel):
     id: int
     title: str
     description: str
-    category: RequestCategory
+    category_id: int
+    category: CategorySummary
+    subcategory_id: int | None
+    subcategory: SubcategoryRead | None
+    quantity: int
+    selected_addons: list[SelectedAddonSnapshot]
+    estimated_total: Decimal
     priority: RequestPriority
     status: RequestStatus
     contact_phone: str | None
