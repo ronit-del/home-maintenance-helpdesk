@@ -1,724 +1,437 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Layers, Plus, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
+import {
+    ArrowUpRight,
+    ChevronLeft,
+    ChevronRight,
+    Edit,
+    Edit3,
+    Eye,
+    Layers3,
+    Plus,
+    Trash2,
+} from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { catalogApi, errorMessage } from "../../api";
-import { formatCurrency, type PricingType } from "../../lib/types";
+import {
+    EmptyState,
+    LoadingState,
+    PageHeader,
+    Panel,
+    SearchField,
+} from "../../components/ui";
+import { ServiceIcon } from "./ServiceIcon";
+import type { Category } from "../../lib/types";
 
-const pricingLabels: Record<PricingType, string> = {
-    fixed: "Fixed Price",
-    hourly: "Hourly Rate",
-    per_room: "Per Room",
-    per_sqft: "Per Sq. Ft.",
-};
+type CategoryFilter = "all" | "active" | "inactive";
+const pageSize = 8;
 
 export function ServicesCatalog() {
     const queryClient = useQueryClient();
-    const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
-    const [errorMsg, setErrorMsg] = useState("");
+    const navigate = useNavigate();
+    const [search, setSearch] = useState("");
+    const [statusFilter, setStatusFilter] = useState<CategoryFilter>("all");
+    const [page, setPage] = useState(1);
+    const [actionError, setActionError] = useState("");
 
-    // Category Form State
-    const [catName, setCatName] = useState("");
-    const [catDesc, setCatDesc] = useState("");
-    const [catIcon, setCatIcon] = useState("wrench");
-
-    // Subcategory Form State
-    const [subName, setSubName] = useState("");
-    const [subDesc, setSubDesc] = useState("");
-    const [subPrice, setSubPrice] = useState("");
-    const [subPricingType, setSubPricingType] = useState<PricingType>("fixed");
-    const [subUnitLabel, setSubUnitLabel] = useState("service");
-    const [subMinQty, setSubMinQty] = useState("1");
-
-    // Add-on Form State
-    const [addonName, setAddonName] = useState("");
-    const [addonDesc, setAddonDesc] = useState("");
-    const [addonPrice, setAddonPrice] = useState("");
-    const [addonSubId, setAddonSubId] = useState<string>("");
-
-    const { data: categories = [], isLoading } = useQuery({
+    const {
+        data: categories = [],
+        isLoading,
+        isError,
+    } = useQuery({
         queryKey: ["catalog", "categories"],
-        queryFn: () => catalogApi.listCategories(true),
+        queryFn: () => catalogApi.getCategories(true),
     });
 
-    useEffect(() => {
-        if (categories.length > 0 && !categories.some((c) => c.id === selectedCategoryId)) {
-            setSelectedCategoryId(categories[0].id);
-        }
-    }, [categories, selectedCategoryId]);
-
-    const activeCategory = categories.find((c) => c.id === selectedCategoryId) ?? null;
-
-    const invalidateCatalog = () => {
-        setErrorMsg("");
-        queryClient.invalidateQueries({ queryKey: ["catalog"] });
-    };
-
-    // --- Mutations ---
-    const createCatMutation = useMutation({
-        mutationFn: () =>
-            catalogApi.createCategory({
-                name: catName.trim(),
-                description: catDesc.trim() || undefined,
-                icon: catIcon.trim() || "wrench",
-            }),
-        onSuccess: (created) => {
-            setCatName("");
-            setCatDesc("");
-            setCatIcon("wrench");
-            setSelectedCategoryId(created.id);
-            invalidateCatalog();
-        },
-        onError: (err) => setErrorMsg(errorMessage(err)),
-    });
-
-    const toggleCatMutation = useMutation({
-        mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) =>
-            catalogApi.updateCategory(id, { is_active }),
-        onSuccess: invalidateCatalog,
-        onError: (err) => setErrorMsg(errorMessage(err)),
-    });
-
-    const deleteCatMutation = useMutation({
+    const deleteMutation = useMutation({
         mutationFn: (id: number) => catalogApi.deleteCategory(id),
-        onSuccess: invalidateCatalog,
-        onError: (err) => setErrorMsg(errorMessage(err)),
-    });
-
-    const createSubMutation = useMutation({
-        mutationFn: () =>
-            catalogApi.createSubcategory({
-                category_id: activeCategory!.id,
-                name: subName.trim(),
-                description: subDesc.trim() || undefined,
-                base_price: Number(subPrice),
-                pricing_type: subPricingType,
-                unit_label: subUnitLabel.trim() || "service",
-                min_quantity: Math.max(1, Number(subMinQty) || 1),
-            }),
-        onSuccess: () => {
-            setSubName("");
-            setSubDesc("");
-            setSubPrice("");
-            setSubPricingType("fixed");
-            setSubUnitLabel("service");
-            setSubMinQty("1");
-            invalidateCatalog();
+        onSuccess: (_data, id) => {
+            queryClient.setQueryData<Category[]>(["catalog", "categories"], (items) =>
+                items?.filter((item) => item.id !== id),
+            );
+            queryClient.invalidateQueries({ queryKey: ["catalog"] });
+            setActionError("");
         },
-        onError: (err) => setErrorMsg(errorMessage(err)),
+        onError: (error) => setActionError(errorMessage(error)),
     });
 
-    const toggleSubMutation = useMutation({
-        mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) =>
-            catalogApi.updateSubcategory(id, { is_active }),
-        onSuccess: invalidateCatalog,
-    });
-
-    const deleteSubMutation = useMutation({
-        mutationFn: (id: number) => catalogApi.deleteSubcategory(id),
-        onSuccess: invalidateCatalog,
-        onError: (err) => setErrorMsg(errorMessage(err)),
-    });
-
-    const createAddonMutation = useMutation({
-        mutationFn: () =>
-            catalogApi.createAddon({
-                category_id: activeCategory!.id,
-                subcategory_id: addonSubId ? Number(addonSubId) : null,
-                name: addonName.trim(),
-                description: addonDesc.trim() || undefined,
-                price: Number(addonPrice),
+    const filtered = useMemo(
+        () =>
+            categories.filter((category) => {
+                const query = search.trim().toLowerCase();
+                const matchesSearch =
+                    !query ||
+                    category.name.toLowerCase().includes(query) ||
+                    (category.description ?? "").toLowerCase().includes(query);
+                const matchesStatus =
+                    statusFilter === "all" ||
+                    category.is_active === (statusFilter === "active");
+                return matchesSearch && matchesStatus;
             }),
-        onSuccess: () => {
-            setAddonName("");
-            setAddonDesc("");
-            setAddonPrice("");
-            setAddonSubId("");
-            invalidateCatalog();
-        },
-        onError: (err) => setErrorMsg(errorMessage(err)),
-    });
-
-    const toggleAddonMutation = useMutation({
-        mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) =>
-            catalogApi.updateAddon(id, { is_active }),
-        onSuccess: invalidateCatalog,
-    });
-
-    const deleteAddonMutation = useMutation({
-        mutationFn: (id: number) => catalogApi.deleteAddon(id),
-        onSuccess: invalidateCatalog,
-        onError: (err) => setErrorMsg(errorMessage(err)),
-    });
-
-    const handlePricingTypeChange = (type: PricingType) => {
-        setSubPricingType(type);
-        const defaultUnits: Record<PricingType, string> = {
-            fixed: "service",
-            hourly: "hr",
-            per_room: "room",
-            per_sqft: "sq ft",
-        };
-        setSubUnitLabel(defaultUnits[type]);
+        [categories, search, statusFilter],
+    );
+    const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const pageCategories = filtered.slice((page - 1) * pageSize, page * pageSize);
+    const changeSearch = (value: string) => {
+        setSearch(value);
+        setPage(1);
+    };
+    const changeStatus = (value: CategoryFilter) => {
+        setStatusFilter(value);
+        setPage(1);
+    };
+    const counts = {
+        active: categories.filter((category) => category.is_active).length,
+        inactive: categories.filter((category) => !category.is_active).length,
+        subcategories: categories.reduce(
+            (total, category) => total + category.subcategories.length,
+            0,
+        ),
+        activeSubcategories: categories.reduce(
+            (total, category) =>
+                total +
+                category.subcategories.filter((subcategory) => subcategory.is_active)
+                    .length,
+            0,
+        ),
+        addons: categories.reduce(
+            (total, category) => total + category.addons.length,
+            0,
+        ),
+        activeAddons: categories.reduce(
+            (total, category) =>
+                total + category.addons.filter((addon) => addon.is_active).length,
+            0,
+        ),
     };
 
-    const handleCreateCategory = (e: FormEvent) => {
-        e.preventDefault();
-        if (!catName.trim()) return;
-        createCatMutation.mutate();
-    };
+    if (isLoading)
+        return <LoadingState label="Loading your service categories…" />;
+    if (isError)
+        return (
+            <div
+                role="alert"
+                className="panel border-negative/30 p-6 text-sm text-negative"
+            >
+                Couldn’t load categories. Please try again.
+            </div>
+        );
 
-    const handleCreateSub = (e: FormEvent) => {
-        e.preventDefault();
-        if (!activeCategory || !subName.trim() || subPrice === "") return;
-        createSubMutation.mutate();
-    };
-
-    const handleCreateAddon = (e: FormEvent) => {
-        e.preventDefault();
-        if (!activeCategory || !addonName.trim() || addonPrice === "") return;
-        createAddonMutation.mutate();
-    };
-
-    const inputStyle = {
-        padding: "9px 12px",
-        borderRadius: "var(--radius-input)",
-        border: "1px solid var(--color-border)",
-        fontSize: "14px",
-        backgroundColor: "var(--color-card)",
-        color: "var(--color-text)",
-    };
-
-    const primaryBtnStyle = {
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "6px",
-        padding: "9px 16px",
-        borderRadius: "var(--radius-button)",
-        border: "none",
-        backgroundColor: "var(--color-primary)",
-        color: "var(--color-onPrimary)",
-        fontWeight: 600,
-        fontSize: "13px",
-        cursor: "pointer",
+    const removeCategory = (category: Category) => {
+        if (
+            window.confirm(
+                `Delete "${category.name}" and all ${category.subcategories.length} subcategories and ${category.addons.length} add-ons? This cannot be undone.`,
+            )
+        ) {
+            deleteMutation.mutate(category.id);
+        }
     };
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-            <div>
-                <h1 style={{ fontSize: "24px", fontWeight: 700 }}>Services & Pricing Catalog</h1>
-                <p style={{ color: "var(--color-muted)", fontSize: "14px" }}>
-                    Configure service categories, subcategories with base pricing, and optional customer add-ons
-                </p>
-            </div>
+        <div className="space-y-7">
+            <PageHeader
+                title="Service management"
+                description="Organize the services customers can book. Create a category, then its subcategories and add-ons."
+                actions={
+                    <Link to="/services/new" className="btn-primary no-underline">
+                        <Plus size={15} /> Add category
+                    </Link>
+                }
+            />
 
-            {errorMsg && (
-                <div
-                    style={{
-                        padding: "12px 16px",
-                        borderRadius: "10px",
-                        backgroundColor: "#FEE2E2",
-                        color: "#7F1D1D",
-                        fontSize: "14px",
-                    }}
+            <section className="grid gap-3 sm:grid-cols-3">
+                {[
+                    {
+                        label: "Main categories",
+                        value: categories.length,
+                        active: counts.active,
+                        inactive: counts.inactive,
+                        icon: Layers3,
+                    },
+                    {
+                        label: "Subcategories",
+                        value: counts.subcategories,
+                        active: counts.activeSubcategories,
+                        inactive: counts.subcategories - counts.activeSubcategories,
+                        icon: Layers3,
+                    },
+                    {
+                        label: "Available add-ons",
+                        value: counts.addons,
+                        active: counts.activeAddons,
+                        inactive: counts.addons - counts.activeAddons,
+                        icon: Plus,
+                    },
+                ].map(({ label, value, active, inactive, icon: Icon }) => (
+                    <article
+                        key={label}
+                        className="panel flex items-center justify-between p-4 sm:p-5"
+                    >
+                        <div>
+                            <p className="text-[10px] font-semibold text-ink-muted">
+                                {label}
+                            </p>
+                            <p className="mt-1.5 text-xl font-semibold tracking-tight text-ink">
+                                {value}
+                            </p>
+                            <p className="mt-1 text-[9px] text-ink-muted">
+                                <span className="text-positive">{active} active</span>
+                                <span className="px-1.5">·</span>
+                                <span>{inactive} inactive</span>
+                            </p>
+                        </div>
+                        <span className="grid size-10 place-items-center rounded-xl bg-brand/10 text-brand">
+                            <Icon size={18} />
+                        </span>
+                    </article>
+                ))}
+            </section>
+
+            {actionError && (
+                <p
+                    role="alert"
+                    className="rounded-xl border border-negative/20 bg-negative/[.06] px-4 py-3 text-xs leading-5 text-negative"
                 >
-                    {errorMsg}
-                </div>
+                    {actionError}
+                </p>
             )}
 
-            {/* Two-Column Layout: Left = Categories, Right = Selected Category Subcategories & Add-ons */}
-            <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: "24px", alignItems: "start" }}>
-                {/* Left Column: Categories List + Create Category Form */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                    <form
-                        onSubmit={handleCreateCategory}
-                        style={{
-                            backgroundColor: "var(--color-card)",
-                            borderRadius: "var(--radius-card)",
-                            border: "1px solid var(--color-border)",
-                            padding: "18px",
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "12px",
-                        }}
-                    >
-                        <div style={{ fontWeight: 700, fontSize: "15px" }}>New Service Category</div>
-                        <input
-                            type="text"
-                            required
-                            placeholder="Category name (e.g. Home Cleaning)"
-                            value={catName}
-                            onChange={(e) => setCatName(e.target.value)}
-                            style={inputStyle}
-                        />
-                        <textarea
-                            rows={2}
-                            placeholder="Description (e.g. Professional deep cleaning for apartments and villas)"
-                            value={catDesc}
-                            onChange={(e) => setCatDesc(e.target.value)}
-                            style={{ ...inputStyle, resize: "vertical" }}
-                        />
-                        <input
-                            type="text"
-                            placeholder="Icon name (e.g. broom, pipe-wrench, flash)"
-                            value={catIcon}
-                            onChange={(e) => setCatIcon(e.target.value)}
-                            style={inputStyle}
-                        />
-                        <button type="submit" disabled={createCatMutation.isPending} style={primaryBtnStyle}>
-                            <Plus size={16} />
-                            {createCatMutation.isPending ? "Creating..." : "Add Category"}
-                        </button>
-                    </form>
-
-                    <div
-                        style={{
-                            backgroundColor: "var(--color-card)",
-                            borderRadius: "var(--radius-card)",
-                            border: "1px solid var(--color-border)",
-                            padding: "14px",
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "8px",
-                        }}
-                    >
-                        <div style={{ fontSize: "12px", fontWeight: 700, color: "var(--color-muted)", padding: "4px 6px" }}>
-                            CATEGORIES ({categories.length})
+            <Panel className="overflow-hidden">
+                <div className="space-y-4 border-b border-line p-4 sm:p-5">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <h2 className="text-sm font-semibold text-ink">
+                                Main categories
+                            </h2>
+                            <p className="mt-1 text-[10px] text-ink-muted">
+                                {counts.active} active <span className="px-1 text-line">·</span>{" "}
+                                {categories.length - counts.active} inactive
+                            </p>
                         </div>
-
-                        {isLoading ? (
-                            <div style={{ padding: "12px", fontSize: "14px" }}>Loading categories...</div>
-                        ) : categories.length === 0 ? (
-                            <div style={{ padding: "12px", fontSize: "13px", color: "var(--color-muted)" }}>
-                                No categories yet. Add your first service category above.
-                            </div>
-                        ) : (
-                            categories.map((cat) => {
-                                const selected = cat.id === activeCategory?.id;
-                                return (
-                                    <div
-                                        key={cat.id}
-                                        onClick={() => setSelectedCategoryId(cat.id)}
-                                        style={{
-                                            padding: "12px",
-                                            borderRadius: "12px",
-                                            border: "1.5px solid",
-                                            borderColor: selected ? "var(--color-primary)" : "var(--color-border)",
-                                            backgroundColor: selected ? "var(--color-soft)" : "var(--color-card)",
-                                            cursor: "pointer",
-                                            display: "flex",
-                                            flexDirection: "column",
-                                            gap: "6px",
-                                        }}
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                            <div className="flex gap-2">
+                                {(
+                                    [
+                                        ["all", "All categories", categories.length],
+                                        ["active", "Active", counts.active],
+                                        ["inactive", "Inactive", categories.length - counts.active],
+                                    ] as const
+                                ).map(([key, label, count]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => changeStatus(key)}
+                                        aria-pressed={statusFilter === key}
+                                        className={`rounded-lg border px-3 py-2 !text-[13px] font-semibold transition ${statusFilter === key ? "border-brand/30 bg-brand/10 text-brand" : "border-line text-ink-muted hover:text-ink"}`}
                                     >
-                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                            <span style={{ fontWeight: 700, fontSize: "15px", color: selected ? "var(--color-softText)" : "var(--color-text)" }}>
-                                                {cat.name}
-                                            </span>
-                                            <span
-                                                style={{
-                                                    fontSize: "11px",
-                                                    fontWeight: 600,
-                                                    padding: "2px 8px",
-                                                    borderRadius: "999px",
-                                                    backgroundColor: cat.is_active ? "#D1FAE5" : "#E5E7EB",
-                                                    color: cat.is_active ? "#065F46" : "#374151",
-                                                }}
-                                            >
-                                                {cat.is_active ? "Active" : "Hidden"}
-                                            </span>
-                                        </div>
-
-                                        {cat.description && (
-                                            <div style={{ fontSize: "12px", color: "var(--color-muted)", lineHeight: 1.4 }}>
-                                                {cat.description}
-                                            </div>
-                                        )}
-
-                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
-                                            <span style={{ fontSize: "12px", color: "var(--color-muted)" }}>
-                                                {cat.subcategories.length} services · {cat.addons.length} add-ons
-                                            </span>
-                                            <div style={{ display: "flex", gap: "8px" }} onClick={(e) => e.stopPropagation()}>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => toggleCatMutation.mutate({ id: cat.id, is_active: !cat.is_active })}
-                                                    style={{
-                                                        fontSize: "11px",
-                                                        padding: "3px 8px",
-                                                        borderRadius: "6px",
-                                                        border: "1px solid var(--color-border)",
-                                                        backgroundColor: "var(--color-card)",
-                                                        cursor: "pointer",
-                                                    }}
-                                                >
-                                                    {cat.is_active ? "Hide" : "Show"}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (confirm(`Delete "${cat.name}" and all its subcategories?`)) {
-                                                            deleteCatMutation.mutate(cat.id);
-                                                        }
-                                                    }}
-                                                    style={{
-                                                        padding: "3px 6px",
-                                                        borderRadius: "6px",
-                                                        border: "1px solid var(--color-border)",
-                                                        backgroundColor: "var(--color-card)",
-                                                        color: "var(--color-danger)",
-                                                        cursor: "pointer",
-                                                    }}
-                                                >
-                                                    <Trash2 size={13} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })
-                        )}
+                                        {label} <span className="ml-1 opacity-70">{count}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <SearchField
+                                value={search}
+                                onChange={changeSearch}
+                                placeholder="Search categories…"
+                                ariaLabel="Search categories"
+                            />
+                        </div>
                     </div>
                 </div>
 
-                {/* Right Column: Subcategories & Add-ons for Active Category */}
-                {activeCategory ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-                        {/* Category Header Banner */}
-                        <div
-                            style={{
-                                backgroundColor: "var(--color-card)",
-                                borderRadius: "var(--radius-card)",
-                                border: "1px solid var(--color-border)",
-                                padding: "20px",
-                            }}
-                        >
-                            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                <Layers size={20} color="var(--color-primary)" />
-                                <h2 style={{ fontSize: "20px", fontWeight: 700 }}>{activeCategory.name}</h2>
+                {!pageCategories.length ? (
+                    categories.length === 0 ? (
+                        <div className="px-4 py-5">
+                            <EmptyState
+                                title="Your service catalog starts here"
+                                description="Create your first main category, then add subcategories and add-ons."
+                            />
+                            <div className="flex justify-center pb-5">
+                                <Link to="/services/new" className="btn-primary no-underline">
+                                    <Plus size={15} /> Add your first category
+                                </Link>
                             </div>
-                            {activeCategory.description && (
-                                <p style={{ color: "var(--color-muted)", fontSize: "14px", marginTop: "6px" }}>
-                                    {activeCategory.description}
-                                </p>
-                            )}
                         </div>
-
-                        {/* Subcategories Card */}
-                        <div
-                            style={{
-                                backgroundColor: "var(--color-card)",
-                                borderRadius: "var(--radius-card)",
-                                border: "1px solid var(--color-border)",
-                                padding: "20px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "16px",
-                            }}
-                        >
-                            <h3 style={{ fontSize: "16px", fontWeight: 700 }}>Subcategories & Base Pricing</h3>
-
-                            <form
-                                onSubmit={handleCreateSub}
-                                style={{
-                                    display: "grid",
-                                    gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-                                    gap: "10px",
-                                    padding: "14px",
-                                    borderRadius: "12px",
-                                    backgroundColor: "var(--color-background)",
-                                }}
-                            >
-                                <input
-                                    type="text"
-                                    required
-                                    placeholder="Subcategory name (e.g. Deep Sofa Cleaning)"
-                                    value={subName}
-                                    onChange={(e) => setSubName(e.target.value)}
-                                    style={inputStyle}
-                                />
-                                <input
-                                    type="text"
-                                    placeholder="Description (e.g. Shampoo + vacuum extraction)"
-                                    value={subDesc}
-                                    onChange={(e) => setSubDesc(e.target.value)}
-                                    style={inputStyle}
-                                />
-                                <input
-                                    type="number"
-                                    required
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="Base Price (₹)"
-                                    value={subPrice}
-                                    onChange={(e) => setSubPrice(e.target.value)}
-                                    style={inputStyle}
-                                />
-                                <select
-                                    value={subPricingType}
-                                    onChange={(e) => handlePricingTypeChange(e.target.value as PricingType)}
-                                    style={inputStyle}
-                                >
-                                    <option value="fixed">Fixed Price</option>
-                                    <option value="hourly">Hourly Rate</option>
-                                    <option value="per_room">Per Room</option>
-                                    <option value="per_sqft">Per Sq. Ft.</option>
-                                </select>
-                                <input
-                                    type="text"
-                                    required
-                                    placeholder="Unit label (e.g. hr, room, sofa)"
-                                    value={subUnitLabel}
-                                    onChange={(e) => setSubUnitLabel(e.target.value)}
-                                    style={inputStyle}
-                                />
-                                <input
-                                    type="number"
-                                    min="1"
-                                    placeholder="Min qty (1)"
-                                    value={subMinQty}
-                                    onChange={(e) => setSubMinQty(e.target.value)}
-                                    style={inputStyle}
-                                />
-                                <button type="submit" disabled={createSubMutation.isPending} style={primaryBtnStyle}>
-                                    <Plus size={16} />
-                                    {createSubMutation.isPending ? "Adding..." : "Add Subcategory"}
-                                </button>
-                            </form>
-
-                            {activeCategory.subcategories.length === 0 ? (
-                                <p style={{ color: "var(--color-muted)", fontSize: "13px" }}>
-                                    No subcategories added under {activeCategory.name} yet.
-                                </p>
-                            ) : (
-                                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px", textAlign: "left" }}>
-                                    <thead>
-                                        <tr style={{ borderBottom: "1px solid var(--color-border)", color: "var(--color-muted)" }}>
-                                            <th style={{ padding: "8px" }}>Service</th>
-                                            <th style={{ padding: "8px" }}>Pricing Model</th>
-                                            <th style={{ padding: "8px" }}>Rate</th>
-                                            <th style={{ padding: "8px" }}>Status</th>
-                                            <th style={{ padding: "8px" }}>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {activeCategory.subcategories.map((sub) => (
-                                            <tr key={sub.id} style={{ borderBottom: "1px solid var(--color-border)" }}>
-                                                <td style={{ padding: "10px 8px" }}>
-                                                    <div style={{ fontWeight: 600 }}>{sub.name}</div>
-                                                    {sub.description && (
-                                                        <div style={{ fontSize: "12px", color: "var(--color-muted)" }}>{sub.description}</div>
-                                                    )}
-                                                </td>
-                                                <td style={{ padding: "10px 8px" }}>
-                                                    {pricingLabels[sub.pricing_type]} (min {sub.min_quantity})
-                                                </td>
-                                                <td style={{ padding: "10px 8px", fontWeight: 700, color: "var(--color-primary)" }}>
-                                                    {formatCurrency(sub.base_price)} / {sub.unit_label}
-                                                </td>
-                                                <td style={{ padding: "10px 8px" }}>
-                                                    <span
-                                                        style={{
-                                                            fontSize: "12px",
-                                                            fontWeight: 600,
-                                                            color: sub.is_active ? "#065F46" : "var(--color-muted)",
-                                                        }}
-                                                    >
-                                                        {sub.is_active ? "Active" : "Hidden"}
-                                                    </span>
-                                                </td>
-                                                <td style={{ padding: "10px 8px" }}>
-                                                    <div style={{ display: "flex", gap: "6px" }}>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => toggleSubMutation.mutate({ id: sub.id, is_active: !sub.is_active })}
-                                                            style={{
-                                                                fontSize: "12px",
-                                                                padding: "4px 8px",
-                                                                borderRadius: "6px",
-                                                                border: "1px solid var(--color-border)",
-                                                                backgroundColor: "var(--color-card)",
-                                                                cursor: "pointer",
-                                                            }}
-                                                        >
-                                                            {sub.is_active ? "Hide" : "Show"}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => deleteSubMutation.mutate(sub.id)}
-                                                            style={{
-                                                                padding: "4px 7px",
-                                                                borderRadius: "6px",
-                                                                border: "1px solid var(--color-border)",
-                                                                backgroundColor: "var(--color-card)",
-                                                                color: "var(--color-danger)",
-                                                                cursor: "pointer",
-                                                            }}
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            )}
-                        </div>
-
-                        {/* Optional Add-ons Card */}
-                        <div
-                            style={{
-                                backgroundColor: "var(--color-card)",
-                                borderRadius: "var(--radius-card)",
-                                border: "1px solid var(--color-border)",
-                                padding: "20px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "16px",
-                            }}
-                        >
-                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                <Sparkles size={18} color="var(--color-primary)" />
-                                <h3 style={{ fontSize: "16px", fontWeight: 700 }}>Optional Add-ons</h3>
-                            </div>
-
-                            <form
-                                onSubmit={handleCreateAddon}
-                                style={{
-                                    display: "grid",
-                                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                                    gap: "10px",
-                                    padding: "14px",
-                                    borderRadius: "12px",
-                                    backgroundColor: "var(--color-background)",
-                                }}
-                            >
-                                <input
-                                    type="text"
-                                    required
-                                    placeholder="Add-on name (e.g. Inside Fridge Cleaning)"
-                                    value={addonName}
-                                    onChange={(e) => setAddonName(e.target.value)}
-                                    style={inputStyle}
-                                />
-                                <input
-                                    type="text"
-                                    placeholder="Description (optional)"
-                                    value={addonDesc}
-                                    onChange={(e) => setAddonDesc(e.target.value)}
-                                    style={inputStyle}
-                                />
-                                <input
-                                    type="number"
-                                    required
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="Extra Price (₹)"
-                                    value={addonPrice}
-                                    onChange={(e) => setAddonPrice(e.target.value)}
-                                    style={inputStyle}
-                                />
-                                <select value={addonSubId} onChange={(e) => setAddonSubId(e.target.value)} style={inputStyle}>
-                                    <option value="">All subcategories in {activeCategory.name}</option>
-                                    {activeCategory.subcategories.map((s) => (
-                                        <option key={s.id} value={s.id}>
-                                            Only: {s.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                <button type="submit" disabled={createAddonMutation.isPending} style={primaryBtnStyle}>
-                                    <Plus size={16} />
-                                    {createAddonMutation.isPending ? "Adding..." : "Add Option"}
-                                </button>
-                            </form>
-
-                            {activeCategory.addons.length === 0 ? (
-                                <p style={{ color: "var(--color-muted)", fontSize: "13px" }}>
-                                    No optional add-ons created for {activeCategory.name} yet.
-                                </p>
-                            ) : (
-                                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px", textAlign: "left" }}>
-                                    <thead>
-                                        <tr style={{ borderBottom: "1px solid var(--color-border)", color: "var(--color-muted)" }}>
-                                            <th style={{ padding: "8px" }}>Add-on</th>
-                                            <th style={{ padding: "8px" }}>Applies To</th>
-                                            <th style={{ padding: "8px" }}>Price</th>
-                                            <th style={{ padding: "8px" }}>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {activeCategory.addons.map((addon) => {
-                                            const scopedSub = activeCategory.subcategories.find(
-                                                (s) => s.id === addon.subcategory_id
-                                            );
-                                            return (
-                                                <tr key={addon.id} style={{ borderBottom: "1px solid var(--color-border)" }}>
-                                                    <td style={{ padding: "10px 8px" }}>
-                                                        <div style={{ fontWeight: 600 }}>{addon.name}</div>
-                                                        {addon.description && (
-                                                            <div style={{ fontSize: "12px", color: "var(--color-muted)" }}>{addon.description}</div>
-                                                        )}
-                                                    </td>
-                                                    <td style={{ padding: "10px 8px", color: "var(--color-muted)" }}>
-                                                        {scopedSub ? scopedSub.name : `All ${activeCategory.name}`}
-                                                    </td>
-                                                    <td style={{ padding: "10px 8px", fontWeight: 700, color: "var(--color-primary)" }}>
-                                                        +{formatCurrency(addon.price)}
-                                                    </td>
-                                                    <td style={{ padding: "10px 8px" }}>
-                                                        <div style={{ display: "flex", gap: "6px" }}>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => toggleAddonMutation.mutate({ id: addon.id, is_active: !addon.is_active })}
-                                                                style={{
-                                                                    fontSize: "12px",
-                                                                    padding: "4px 8px",
-                                                                    borderRadius: "6px",
-                                                                    border: "1px solid var(--color-border)",
-                                                                    backgroundColor: "var(--color-card)",
-                                                                    cursor: "pointer",
-                                                                }}
-                                                            >
-                                                                {addon.is_active ? "Hide" : "Show"}
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => deleteAddonMutation.mutate(addon.id)}
-                                                                style={{
-                                                                    padding: "4px 7px",
-                                                                    borderRadius: "6px",
-                                                                    border: "1px solid var(--color-border)",
-                                                                    backgroundColor: "var(--color-card)",
-                                                                    color: "var(--color-danger)",
-                                                                    cursor: "pointer",
-                                                                }}
-                                                            >
-                                                                <Trash2 size={14} />
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            )}
-                        </div>
-                    </div>
+                    ) : (
+                        <EmptyState
+                            title="No categories match"
+                            description="Try a different search or status filter."
+                        />
+                    )
                 ) : (
-                    <div
-                        style={{
-                            backgroundColor: "var(--color-card)",
-                            borderRadius: "var(--radius-card)",
-                            border: "1px solid var(--color-border)",
-                            padding: "32px",
-                            color: "var(--color-muted)",
-                        }}
-                    >
-                        Create a category on the left to start adding subcategories and pricing.
-                    </div>
+                    <>
+                        <div className="hidden overflow-x-auto lg:block">
+                            <table className="w-full min-w-[970px] border-collapse text-left">
+                                <thead>
+                                    <tr className="table-head">
+                                        <th className="px-5 py-3.5">Category</th>
+                                        <th className="px-4 py-3.5">Subcategories</th>
+                                        <th className="px-4 py-3.5">Add-ons</th>
+                                        <th className="px-4 py-3.5">Status</th>
+                                        <th className="px-5 py-3.5 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {pageCategories.map((category) => (
+                                        <tr key={category.id} className="table-row">
+                                            <td className="max-w-[390px] px-5 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-brand/15 bg-brand/10 text-brand">
+                                                        <ServiceIcon name={category.icon} />
+                                                    </span>
+                                                    <span className="min-w-0">
+                                                        <span className="block truncate text-xs font-semibold text-ink">
+                                                            {category.name}
+                                                        </span>
+                                                        <span className="mt-1 block truncate text-[10px] text-ink-muted">
+                                                            {category.description || "No description"}
+                                                        </span>
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-4">
+                                                <span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-[10px] font-semibold text-ink">
+                                                    {category.subcategories.length}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-4">
+                                                <span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-[10px] font-semibold text-ink">
+                                                    {category.addons.length}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-4">
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[9px] font-bold ${category.is_active ? "bg-positive/10 text-positive" : "bg-white/5 text-ink-muted"}`}
+                                                >
+                                                    <span
+                                                        className={`size-1.5 rounded-full ${category.is_active ? "bg-positive" : "bg-ink-muted"}`}
+                                                    />
+                                                    {category.is_active ? "Active" : "Inactive"}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-4">
+                                                <div className="flex justify-end gap-1">
+                                                    <button
+                                                        onClick={() => navigate(`/services/${category.id}`)}
+                                                        className="btn-secondary !size-9 !min-h-9 !p-0"
+                                                        title="View category"
+                                                        aria-label={`View ${category.name}`}
+                                                    >
+                                                        <Eye size={15} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => navigate(`/services/${category.id}/?edit=${category.id}`)}
+                                                        className="btn-secondary !size-9 !min-h-9 !p-0"
+                                                        title="Open category management"
+                                                        aria-label={`Manage ${category.name}`}
+                                                    >
+                                                        <Edit size={15} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => removeCategory(category)}
+                                                        disabled={deleteMutation.isPending}
+                                                        className="btn-danger !size-9 !min-h-9 !p-0 text-negative hover:!bg-negative/10"
+                                                        title="Delete category"
+                                                        aria-label={`Delete ${category.name}`}
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="divide-y divide-line lg:hidden">
+                            {pageCategories.map((category) => (
+                                <article key={category.id} className="p-4 sm:p-5">
+                                    <div className="flex items-start gap-3">
+                                        <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-brand/15 bg-brand/10 text-brand">
+                                            <ServiceIcon name={category.icon} />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h3 className="truncate text-xs font-semibold text-ink">
+                                                    {category.name}
+                                                </h3>
+                                                <span
+                                                    className={`rounded-full px-2 py-0.5 text-[8px] font-bold ${category.is_active ? "bg-positive/10 text-positive" : "bg-white/5 text-ink-muted"}`}
+                                                >
+                                                    {category.is_active ? "ACTIVE" : "INACTIVE"}
+                                                </span>
+                                            </div>
+                                            <p className="mt-1 line-clamp-2 text-[10px] leading-5 text-ink-muted">
+                                                {category.description || "No description"}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 flex items-center justify-between gap-2">
+                                        <span className="text-[10px] text-ink-muted">
+                                            {category.subcategories.length} subcategories{" "}
+                                            <span className="px-1 text-line">·</span>{" "}
+                                            {category.addons.length} add-ons
+                                        </span>
+                                        <div className="flex items-center gap-1">
+                                            <button
+                                                onClick={() =>
+                                                    navigate(`/services/${category.id}?edit=1`)
+                                                }
+                                                className="btn-quiet !size-8 !min-h-8 !p-0"
+                                                aria-label={`Edit ${category.name}`}
+                                            >
+                                                <Edit3 size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => removeCategory(category)}
+                                                disabled={deleteMutation.isPending}
+                                                className="btn-quiet !size-8 !min-h-8 !p-0 text-negative"
+                                                aria-label={`Delete ${category.name}`}
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                            <Link
+                                                to={`/services/${category.id}`}
+                                                className="btn-secondary !min-h-8 !px-2.5 text-[9px] no-underline"
+                                            >
+                                                Manage <ArrowUpRight size={12} />
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    </>
                 )}
-            </div>
+
+                <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-4 sm:px-5">
+                    <span className="text-[10px] text-ink-muted">
+                        Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–
+                        {Math.min(page * pageSize, filtered.length)} of {filtered.length}{" "}
+                        categories
+                    </span>
+                    <div className="flex items-center gap-2">
+                        <button
+                            className="btn-secondary !size-8 !min-h-8 !p-0"
+                            disabled={page <= 1}
+                            onClick={() => setPage((value) => Math.max(1, value - 1))}
+                            aria-label="Previous page"
+                        >
+                            <ChevronLeft size={14} />
+                        </button>
+                        <span className="text-[10px] text-ink-muted">
+                            {page} / {pageCount}
+                        </span>
+                        <button
+                            className="btn-secondary !size-8 !min-h-8 !p-0"
+                            disabled={page >= pageCount}
+                            onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
+                            aria-label="Next page"
+                        >
+                            <ChevronRight size={14} />
+                        </button>
+                    </div>
+                </div>
+            </Panel>
         </div>
     );
 }

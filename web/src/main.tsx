@@ -4,7 +4,7 @@ import App from "./App";
 import "./index.css";
 import { applyTheme } from "./theme";
 
-// Apply active design theme (Design 2 Green by default) before initial render
+// Apply the active design theme before the first render.
 applyTheme();
 
 createRoot(document.getElementById("root")!).render(

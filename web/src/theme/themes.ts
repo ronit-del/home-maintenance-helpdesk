@@ -21,6 +21,23 @@ export interface WebTheme {
 }
 
 export const themes = {
+    midnight: {
+        colors: {
+            primary: "#A8D95B",
+            dark: "#1C2A1D",
+            onPrimary: "#14200F",
+            accent: "#D0F18C",
+            background: "#0B100F",
+            card: "#131A18",
+            text: "#EDF3EF",
+            muted: "#8B9891",
+            border: "#29332F",
+            soft: "#202B22",
+            softText: "#C3E995",
+            danger: "#F07171",
+        },
+        radius: { card: "16px", button: "10px", input: "10px" },
+    },
     // Design 2: Green home services (Default)
     green: {
         colors: {

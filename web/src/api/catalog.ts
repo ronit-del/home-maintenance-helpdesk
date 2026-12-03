@@ -12,12 +12,12 @@ export const catalogApi = {
 
     async createCategory(payload: {
         name: string;
-        description?: string;
+        description?: string | null;
         icon?: string;
         sort_order?: number;
         is_active?: boolean;
     }): Promise<Category> {
-        const { data } = await apiClient.post<Category>("/catalog/create_categories", payload);
+        const { data } = await apiClient.post<Category>("/catalog/create_category", payload);
         return data;
     },
 
@@ -31,19 +31,19 @@ export const catalogApi = {
             is_active: boolean;
         }>
     ): Promise<Category> {
-        const { data } = await apiClient.patch<Category>(`/catalog/update_categories/${id}`, payload);
+        const { data } = await apiClient.patch<Category>(`/catalog/update_category/${id}`, payload);
         return data;
     },
 
     async deleteCategory(id: number): Promise<void> {
-        await apiClient.delete(`/catalog/delete_categories/${id}`);
+        await apiClient.delete(`/catalog/delete_category/${id}`);
     },
 
     // --- Subcategories ---
     async createSubcategory(payload: {
         category_id: number;
         name: string;
-        description?: string;
+        description?: string | null;
         base_price: number;
         pricing_type: PricingType;
         unit_label: string;
@@ -51,7 +51,7 @@ export const catalogApi = {
         sort_order?: number;
         is_active?: boolean;
     }): Promise<Subcategory> {
-        const { data } = await apiClient.post<Subcategory>("/catalog/create_subcategories", payload);
+        const { data } = await apiClient.post<Subcategory>("/catalog/create_subcategory", payload);
         return data;
     },
 
@@ -68,12 +68,12 @@ export const catalogApi = {
             is_active: boolean;
         }>
     ): Promise<Subcategory> {
-        const { data } = await apiClient.patch<Subcategory>(`/catalog/update_subcategories/${id}`, payload);
+        const { data } = await apiClient.patch<Subcategory>(`/catalog/update_subcategory/${id}`, payload);
         return data;
     },
 
     async deleteSubcategory(id: number): Promise<void> {
-        await apiClient.delete(`/catalog/delete_subcategories/${id}`);
+        await apiClient.delete(`/catalog/delete_subcategory/${id}`);
     },
 
     // --- Add-ons ---
@@ -81,11 +81,11 @@ export const catalogApi = {
         category_id: number;
         subcategory_id?: number | null;
         name: string;
-        description?: string;
+        description?: string | null;
         price: number;
         is_active?: boolean;
     }): Promise<ServiceAddon> {
-        const { data } = await apiClient.post<ServiceAddon>("/catalog/create_addons", payload);
+        const { data } = await apiClient.post<ServiceAddon>("/catalog/create_addon", payload);
         return data;
     },
 
@@ -99,11 +99,11 @@ export const catalogApi = {
             is_active: boolean;
         }>
     ): Promise<ServiceAddon> {
-        const { data } = await apiClient.patch<ServiceAddon>(`/catalog/update_addons/${id}`, payload);
+        const { data } = await apiClient.patch<ServiceAddon>(`/catalog/update_addon/${id}`, payload);
         return data;
     },
 
     async deleteAddon(id: number): Promise<void> {
-        await apiClient.delete(`/catalog/delete_addons/${id}`);
+        await apiClient.delete(`/catalog/delete_addon/${id}`);
     },
 };

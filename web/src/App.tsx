@@ -1,19 +1,24 @@
+import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { DashboardLayout } from "./components/DashboardLayout";
 import { AuthProvider, useAuth } from "./lib/auth";
-import { Login } from "./features/auth/Login";
-import { Overview } from "./features/dashboard/Overview";
-import { RequestDetail } from "./features/requests/RequestDetail";
-import { RequestsList } from "./features/requests/RequestsList";
-import { Users } from "./features/users/Users";
-import { ServicesCatalog } from "./features/services/ServicesCatalog";
+import { LoadingState } from "./components/ui";
+
+const Login = lazy(() => import("./features/auth/Login").then((module) => ({ default: module.Login })));
+const Overview = lazy(() => import("./features/dashboard/Overview").then((module) => ({ default: module.Overview })));
+const RequestDetail = lazy(() => import("./features/requests/RequestDetail").then((module) => ({ default: module.RequestDetail })));
+const RequestsList = lazy(() => import("./features/requests/RequestsList").then((module) => ({ default: module.RequestsList })));
+const Users = lazy(() => import("./features/users/Users").then((module) => ({ default: module.Users })));
+const ServicesCatalog = lazy(() => import("./features/services/ServicesCatalog").then((module) => ({ default: module.ServicesCatalog })));
+const CategoryForm = lazy(() => import("./features/services/CategoryForm").then((module) => ({ default: module.CategoryForm })));
+const CategoryDetails = lazy(() => import("./features/services/CategoryDetails").then((module) => ({ default: module.CategoryDetails })));
 
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const { user, ready } = useAuth();
-    if (!ready) return <div style={{ padding: "40px" }}>Loading...</div>;
+    if (!ready) return <LoadingState label="Checking your secure session…" />;
     if (!user || user.role !== "manager") return <Navigate to="/login" replace />;
     return <>{children}</>;
 }
@@ -23,23 +28,28 @@ export default function App() {
         <QueryClientProvider client={queryClient}>
             <AuthProvider>
                 <BrowserRouter>
-                    <Routes>
-                        <Route path="/login" element={<Login />} />
-                        <Route
-                            path="/"
-                            element={
-                                <ProtectedRoute>
-                                    <DashboardLayout />
-                                </ProtectedRoute>
-                            }
-                        >
-                            <Route index element={<Overview />} />
-                            <Route path="requests" element={<RequestsList />} />
-                            <Route path="requests/:id" element={<RequestDetail />} />
-                            <Route path="services" element={<ServicesCatalog />} />
-                            <Route path="users" element={<Users />} />
-                        </Route>
-                    </Routes>
+                    <Suspense fallback={<LoadingState label="Preparing your workspace…" />}>
+                        <Routes>
+                            <Route path="/login" element={<Login />} />
+                            <Route
+                                path="/"
+                                element={
+                                    <ProtectedRoute>
+                                        <DashboardLayout />
+                                    </ProtectedRoute>
+                                }
+                            >
+                                <Route index element={<Overview />} />
+                                <Route path="requests" element={<RequestsList />} />
+                                <Route path="requests/:id" element={<RequestDetail />} />
+                                <Route path="services" element={<ServicesCatalog />} />
+                                <Route path="services/new" element={<CategoryForm />} />
+                                <Route path="services/:categoryId" element={<CategoryDetails />} />
+                                <Route path="users" element={<Users />} />
+                            </Route>
+                            <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                    </Suspense>
                 </BrowserRouter>
             </AuthProvider>
         </QueryClientProvider>
