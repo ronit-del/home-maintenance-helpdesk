@@ -11,7 +11,11 @@ app = FastAPI(title="Home Maintenance Helpdesk")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5175", "http://localhost:8081"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:5175",
+        "http://localhost:8081",
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )
