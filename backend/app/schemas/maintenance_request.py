@@ -33,6 +33,9 @@ class RequestCreate(BaseModel):
     ] = None
     address_id: int | None = None
     address: AddressCreate | None = None
+    scheduled_date: str | None = None
+    scheduled_slot: str | None = None
+    payment_method: str | None = None
 
     @model_validator(mode="after")
     def check_address_provided(self):
@@ -79,6 +82,9 @@ class RequestRead(BaseModel):
     contact_phone: str | None
     address_id: int
     address: AddressRead
+    scheduled_date: str | None = None
+    scheduled_slot: str | None = None
+    payment_method: str | None = None
     created_by_id: int
     assigned_to_id: int | None
     accepted_at: datetime | None

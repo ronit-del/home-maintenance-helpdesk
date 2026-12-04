@@ -73,6 +73,10 @@ class MaintenanceRequest(Base):
     assigned_to_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id"), index=True
     )
+    scheduled_date: Mapped[str | None] = mapped_column(String(20))  # e.g. "2026-12-06"
+    scheduled_slot: Mapped[str | None] = mapped_column(String(30))  # e.g. "10:00 AM"
+    payment_method: Mapped[str | None] = mapped_column(String(50))  # e.g. "UPI", "Card"
+    payment_status: Mapped[str] = mapped_column(String(20), default="paid")
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decline_reason: Mapped[str | None] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(
