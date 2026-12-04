@@ -1,11 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, radius } from "@/components/ui";
+import { BottomFadeOverlay, cardShadow, colors } from "@/components/ui";
 
-const PILL_WIDTH = 164;
+const PILL_WIDTH = 176;
 const TRACK_PADDING = 6;
 
 export default function Welcome() {
@@ -76,53 +77,82 @@ export default function Welcome() {
 
     return (
         <View style={styles.container}>
-            {/* Top Hero Section */}
-            <SafeAreaView edges={["top"]} style={styles.heroSection}>
-                <View style={styles.outerRing}>
-                    <View style={styles.innerCircle}>
-                        <MaterialCommunityIcons
-                            name="home-heart"
-                            size={96}
-                            color={colors.primary}
-                        />
-                    </View>
-                </View>
-            </SafeAreaView>
+            {/* Top Emerald-Mint Gradient Hero */}
+            <LinearGradient
+                colors={["#6EE7B7", "#D1FAE5", "#FFFFFF"]}
+                locations={[0, 0.68, 1]}
+                style={styles.heroGradient}
+            >
+                <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+                    <View style={styles.topBar}>
+                        <View style={styles.brandRow}>
+                            <View style={styles.brandLogo}>
+                                <MaterialCommunityIcons
+                                    name="home-heart"
+                                    size={18}
+                                    color={colors.primary}
+                                />
+                            </View>
+                            <Text style={styles.brandName}>HomeCare</Text>
+                        </View>
 
-            {/* Bottom Dark Rounded Sheet */}
-            <View style={styles.bottomSheet}>
+                        <Pressable
+                            onPress={() => router.push("/login")}
+                            style={styles.skipPill}
+                        >
+                            <Text style={styles.skipText}>Skip</Text>
+                        </Pressable>
+                    </View>
+
+                    <View style={styles.illustrationWrap}>
+                        <View style={styles.outerGlow}>
+                            <View style={styles.innerAvatarCircle}>
+                                <MaterialCommunityIcons
+                                    name="account-wrench"
+                                    size={110}
+                                    color={colors.primary}
+                                />
+                            </View>
+                        </View>
+                        <BottomFadeOverlay height={84} />
+                    </View>
+                </SafeAreaView>
+            </LinearGradient>
+
+            {/* Bottom White Content & Green Swipe Track */}
+            <View style={styles.bottomContent}>
+                <View style={styles.dotsRow}>
+                    <View style={styles.dotInactive} />
+                    <View style={styles.dotActive} />
+                    <View style={styles.dotInactive} />
+                </View>
+
                 <Text style={styles.heading}>
-                    Home Maintenance{"\n"}at Your Fingertips
+                    Reliable Services for a{"\n"}Happy Home
                 </Text>
                 <Text style={styles.subheading}>
-                    Report plumbing, electrical, and repair issues in seconds and track your technician in real time.
+                    Get ready for the perfect app experience. We’ll customize everything
+                    to your preferences and location. Swipe right to start!
                 </Text>
 
-                {/* Swipe / Click CTA Track */}
                 <View
                     onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-                    style={styles.ctaContainer}
+                    style={styles.ctaTrack}
                 >
                     <Animated.View
                         {...panResponder.panHandlers}
-                        style={[
-                            styles.ctaPill,
-                            { transform: [{ translateX }] },
-                        ]}
+                        style={[styles.ctaPill, { transform: [{ translateX }] }]}
                     >
-                        <Text style={styles.ctaText}>Get Started</Text>
+                        <Text style={styles.ctaText}>Let's Get Started</Text>
                     </Animated.View>
 
-                    <Pressable
-                        onPress={completeSlide}
-                        accessibilityRole="button"
-                        accessibilityLabel="Get Started"
-                        style={styles.trackRightHitArea}
-                    >
-                        <Animated.View style={{ opacity: arrowOpacity }}>
+                    <Pressable onPress={completeSlide} style={styles.trackRightHitArea}>
+                        <Animated.View
+                            style={[styles.arrowBadge, { opacity: arrowOpacity }]}
+                        >
                             <MaterialCommunityIcons
                                 name="chevron-double-right"
-                                size={26}
+                                size={22}
                                 color={colors.primary}
                             />
                         </Animated.View>
@@ -136,85 +166,150 @@ export default function Welcome() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: colors.primary,
+        backgroundColor: colors.onPrimary,
     },
-    heroSection: {
+
+    heroGradient: { flex: 1.15 },
+
+    topBar: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingHorizontal: 22,
+        paddingTop: 10,
+    },
+
+    brandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+
+    brandLogo: {
+        width: 30,
+        height: 30,
+        borderRadius: 10,
+        backgroundColor: "#FFFFFF",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    brandName: { fontSize: 17, fontWeight: "800", color: colors.text },
+
+    skipPill: {
+        backgroundColor: "rgba(255, 255, 255, 0.85)",
+        paddingHorizontal: 16,
+        paddingVertical: 7,
+        borderRadius: 12,
+    },
+
+    skipText: { fontSize: 13, fontWeight: "600", color: colors.text },
+
+    illustrationWrap: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 24,
+        position: "relative",
     },
-    outerRing: {
-        width: 240,
-        height: 240,
-        borderRadius: 120,
-        backgroundColor: "rgba(255, 255, 255, 0.14)",
+
+    outerGlow: {
+        width: 230,
+        height: 230,
+        borderRadius: 115,
+        backgroundColor: "rgba(255, 255, 255, 0.45)",
         alignItems: "center",
         justifyContent: "center",
     },
-    innerCircle: {
+
+    innerAvatarCircle: {
         width: 176,
         height: 176,
         borderRadius: 88,
-        backgroundColor: colors.card,
+        backgroundColor: "#FFFFFF",
         alignItems: "center",
         justifyContent: "center",
-        overflow: "hidden",
+        ...cardShadow,
     },
-    bottomSheet: {
-        backgroundColor: colors.dark,
-        borderTopLeftRadius: radius.sheet,
-        borderTopRightRadius: radius.sheet,
-        paddingHorizontal: 28,
-        paddingTop: 32,
-        paddingBottom: 42,
-        gap: 14,
+
+    bottomContent: {
+        backgroundColor: "#FFFFFF",
+        paddingHorizontal: 26,
+        paddingTop: 6,
+        paddingBottom: 38,
+        alignItems: "center",
+        gap: 12,
     },
+
+    dotsRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginBottom: 4,
+    },
+
+    dotInactive: {
+        width: 7,
+        height: 7,
+        borderRadius: 4,
+        backgroundColor: "#CBD5E1",
+    },
+
+    dotActive: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        backgroundColor: colors.primary,
+    },
+
     heading: {
-        color: colors.onPrimary,
-        fontSize: 26,
-        fontWeight: "700",
+        fontSize: 25,
+        fontWeight: "800",
+        color: colors.text,
         textAlign: "center",
-        lineHeight: 33,
+        lineHeight: 32,
     },
+
     subheading: {
-        color: colors.soft,
-        fontSize: 14,
+        fontSize: 13.5,
+        color: colors.muted,
         textAlign: "center",
-        lineHeight: 21,
-        paddingHorizontal: 8,
+        lineHeight: 20,
+        paddingHorizontal: 6,
     },
-    ctaContainer: {
+
+    ctaTrack: {
         marginTop: 14,
-        backgroundColor: colors.card,
+        width: "100%",
+        backgroundColor: colors.primary,
         borderRadius: 999,
         padding: TRACK_PADDING,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        overflow: "hidden",
+        ...cardShadow,
         ...(Platform.OS === "web" ? ({ userSelect: "none" } as object) : {}),
     },
+
     ctaPill: {
         width: PILL_WIDTH,
-        backgroundColor: colors.primary,
-        borderRadius: 999,
         paddingVertical: 14,
         alignItems: "center",
         justifyContent: "center",
         zIndex: 2,
         ...(Platform.OS === "web" ? ({ cursor: "grab" } as object) : {}),
     },
-    ctaText: {
-        color: colors.onPrimary,
-        fontSize: 16,
-        fontWeight: "700",
-    },
+
+    ctaText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+
     trackRightHitArea: {
         flex: 1,
         alignItems: "flex-end",
         justifyContent: "center",
-        paddingRight: 18,
-        paddingVertical: 10,
+        paddingRight: 4,
+    },
+
+    arrowBadge: {
+        width: 48,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: "#FFFFFF",
+        alignItems: "center",
+        justifyContent: "center",
     },
 });

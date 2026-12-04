@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, radius } from "@/components/ui";
+import { BottomFadeOverlay, cardShadow, colors, radius } from "@/components/ui";
 import { formatCurrency } from "@/lib/types";
 import { catalogService } from "@/services";
 
@@ -81,7 +82,11 @@ export default function ServiceDetailsScreen() {
         <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
                 {/* Hero Header */}
-                <View style={styles.heroBox}>
+                <LinearGradient
+                    colors={["#A7F3D0", "#ECFDF5", "#FFFFFF"]}
+                    locations={[0, 0.65, 1]}
+                    style={styles.heroBox}
+                >
                     <View style={styles.heroTopRow}>
                         <Pressable onPress={() => router.back()} style={styles.heroBackBtn}>
                             <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
@@ -97,7 +102,8 @@ export default function ServiceDetailsScreen() {
                             color={colors.primary}
                         />
                     </View>
-                </View>
+                    <BottomFadeOverlay height={56} />
+                </LinearGradient>
 
                 {/* Category & Subcategory Description */}
                 <View style={styles.bodyPad}>
@@ -149,7 +155,7 @@ export default function ServiceDetailsScreen() {
                         </View>
                     )}
 
-                    {/* Quantity Stepper (for hourly, per_room, per_sqft) */}
+                    {/* Quantity Stepper */}
                     {activeSub.pricing_type !== "fixed" && (
                         <View style={styles.stepperBox}>
                             <View>
@@ -237,7 +243,7 @@ export default function ServiceDetailsScreen() {
                 </View>
             </ScrollView>
 
-            {/* Sticky Bottom Bar: Price + Book Now */}
+            {/* Sticky Bottom Bar */}
             <View style={styles.bottomBar}>
                 <View>
                     <Text style={styles.bottomPriceLabel}>
@@ -273,12 +279,10 @@ const styles = StyleSheet.create({
     scrollContent: { paddingBottom: 100 },
 
     heroBox: {
-        backgroundColor: colors.soft,
         paddingTop: 12,
-        paddingBottom: 28,
+        paddingBottom: 32,
         paddingHorizontal: 20,
-        borderBottomLeftRadius: 28,
-        borderBottomRightRadius: 28,
+        position: "relative",
     },
 
     heroTopRow: {
@@ -294,6 +298,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.card,
         alignItems: "center",
         justifyContent: "center",
+        ...cardShadow,
     },
 
     heroHeaderLabel: { fontSize: 16, fontWeight: "700", color: colors.text },
@@ -307,6 +312,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.card,
         alignItems: "center",
         justifyContent: "center",
+        ...cardShadow,
     },
 
     bodyPad: { padding: 20, gap: 16 },
@@ -334,6 +340,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.card,
         borderWidth: 1.5,
         borderColor: colors.border,
+        ...cardShadow,
     },
 
     optionName: { fontSize: 14, fontWeight: "700", color: colors.text },
@@ -349,6 +356,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.card,
         borderWidth: 1,
         borderColor: colors.border,
+        ...cardShadow,
     },
 
     stepperTitle: { fontSize: 14, fontWeight: "700", color: colors.text, textTransform: "capitalize" },
@@ -388,6 +396,7 @@ const styles = StyleSheet.create({
         gap: 8,
         borderWidth: 1.5,
         borderColor: colors.border,
+        ...cardShadow,
     },
 
     addonTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -432,6 +441,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 36,
         paddingVertical: 14,
         borderRadius: 999,
+        ...cardShadow,
     },
 
     bookNowText: { color: colors.onPrimary, fontSize: 15, fontWeight: "700" },

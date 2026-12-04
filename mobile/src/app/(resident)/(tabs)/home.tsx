@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, radius } from "@/components/ui";
+import { cardShadow, colors, radius } from "@/components/ui";
 import { useAuth } from "@/services/auth";
 import { formatCurrency } from "@/lib/types";
 import { catalogService } from "@/services";
@@ -46,61 +47,49 @@ export default function ResidentHome() {
     const visibleCategories = categories.slice(0, 3);
 
     return (
-        <SafeAreaView edges={["top"]} style={styles.safeArea}>
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                {/* 1. Header: Greeting + Notification & Profile */}
-                <View style={styles.headerRow}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.greetingLabel}>{getGreeting()},</Text>
-                        <Text style={styles.userName}>{user?.name || "Resident"}</Text>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+            <LinearGradient
+                colors={[colors.gradientTop, colors.gradientMid, colors.background]}
+                locations={[0, 0.55, 1]}
+                style={styles.topGradient}
+            />
+
+            <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                    {/* 1. Header */}
+                    <View style={styles.headerRow}>
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.greetingLabel}>{getGreeting()},</Text>
+                            <Text style={styles.userName}>{user?.name || "Resident"}</Text>
+                        </View>
+
+                        <Pressable
+                            onPress={() => router.push("/(resident)/(tabs)/requests")}
+                            style={styles.iconCircle}
+                        >
+                            <MaterialCommunityIcons name="bell-outline" size={22} color={colors.text} />
+                        </Pressable>
+
+                        <Pressable
+                            onPress={() => router.push("/(resident)/(tabs)/profile")}
+                            style={[styles.iconCircle, { backgroundColor: colors.primary }]}
+                        >
+                            <MaterialCommunityIcons name="account" size={22} color={colors.onPrimary} />
+                        </Pressable>
                     </View>
 
-                    <Pressable
-                        onPress={() => router.push("/(resident)/(tabs)/requests")}
-                        style={styles.iconCircle}
-                    >
-                        <MaterialCommunityIcons name="bell-outline" size={22} color={colors.text} />
-                    </Pressable>
-
-                    <Pressable
-                        onPress={() => router.push("/(resident)/(tabs)/profile")}
-                        style={[styles.iconCircle, { backgroundColor: colors.primary }]}
-                    >
-                        <MaterialCommunityIcons name="account" size={22} color={colors.onPrimary} />
-                    </Pressable>
-                </View>
-
-                {/* 2. Search Bar + Filter Button */}
-                <View style={styles.searchRow}>
-                    <View style={styles.searchInputWrap}>
-                        <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
-                        <TextInput
-                            value={searchQuery}
-                            onChangeText={setSearchQuery}
-                            placeholder="Search for service..."
-                            placeholderTextColor={colors.muted}
-                            style={styles.searchInput}
-                        />
-                    </View>
-                    <Pressable
-                        onPress={() => {
-                            if (categories[0]) {
-                                router.push({
-                                    pathname: "/(resident)/category/[id]",
-                                    params: { id: String(categories[0].id) },
-                                });
-                            }
-                        }}
-                        style={styles.filterBtn}
-                    >
-                        <MaterialCommunityIcons name="tune-variant" size={20} color={colors.text} />
-                    </Pressable>
-                </View>
-
-                {/* 3. Categories Row (3 Categories + "All" button) */}
-                <View style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>Categories</Text>
+                    {/* 2. Search Bar + Filter Button */}
+                    <View style={styles.searchRow}>
+                        <View style={styles.searchInputWrap}>
+                            <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
+                            <TextInput
+                                value={searchQuery}
+                                onChangeText={setSearchQuery}
+                                placeholder="Search for service..."
+                                placeholderTextColor={colors.muted}
+                                style={styles.searchInput}
+                            />
+                        </View>
                         <Pressable
                             onPress={() => {
                                 if (categories[0]) {
@@ -110,179 +99,211 @@ export default function ResidentHome() {
                                     });
                                 }
                             }}
+                            style={styles.filterBtn}
                         >
-                            <Text style={styles.viewAllText}>View All</Text>
+                            <MaterialCommunityIcons name="tune-variant" size={20} color={colors.text} />
                         </Pressable>
                     </View>
 
-                    <View style={styles.categoriesGrid}>
-                        {visibleCategories.map((cat, index) => {
-                            const isHighlighted = index === 0;
-                            return (
-                                <Pressable
-                                    key={cat.id}
-                                    onPress={() =>
+                    {/* 3. Categories Row (3 Categories + "All" button) */}
+                    <View style={styles.section}>
+                        <View style={styles.sectionHeader}>
+                            <Text style={styles.sectionTitle}>Categories</Text>
+                            <Pressable
+                                onPress={() => {
+                                    if (categories[0]) {
                                         router.push({
                                             pathname: "/(resident)/category/[id]",
-                                            params: { id: String(cat.id) },
-                                        })
+                                            params: { id: String(categories[0].id), showAll: "1" },
+                                        });
                                     }
-                                    style={[
-                                        styles.categoryCard,
-                                        isHighlighted && {
-                                            backgroundColor: colors.primary,
-                                            borderColor: colors.primary,
-                                        },
-                                    ]}
-                                >
-                                    <View
+                                }}
+                            >
+                                <Text style={styles.viewAllText}>View All</Text>
+                            </Pressable>
+                        </View>
+
+                        <View style={styles.categoriesGrid}>
+                            {visibleCategories.map((cat, index) => {
+                                const isHighlighted = index === 0;
+                                return (
+                                    <Pressable
+                                        key={cat.id}
+                                        onPress={() =>
+                                            router.push({
+                                                pathname: "/(resident)/category/[id]",
+                                                params: { id: String(cat.id) },
+                                            })
+                                        }
                                         style={[
-                                            styles.categoryIconCircle,
-                                            isHighlighted && { backgroundColor: "rgba(255,255,255,0.2)" },
+                                            styles.categoryCard,
+                                            isHighlighted && {
+                                                backgroundColor: colors.primary,
+                                                borderColor: colors.primary,
+                                            },
                                         ]}
                                     >
+                                        <View
+                                            style={[
+                                                styles.categoryIconCircle,
+                                                isHighlighted && { backgroundColor: "rgba(255,255,255,0.2)" },
+                                            ]}
+                                        >
+                                            <MaterialCommunityIcons
+                                                name={(cat.icon as any) || "wrench"}
+                                                size={24}
+                                                color={isHighlighted ? colors.onPrimary : colors.primary}
+                                            />
+                                        </View>
+                                        <Text
+                                            numberOfLines={1}
+                                            style={[
+                                                styles.categoryLabel,
+                                                isHighlighted && { color: colors.onPrimary },
+                                            ]}
+                                        >
+                                            {cat.name}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+
+                            <Pressable
+                                onPress={() => {
+                                    if (categories[0]) {
+                                        router.push({
+                                            pathname: "/(resident)/category/[id]",
+                                            params: { id: String(categories[0].id), showAll: "1" },
+                                        });
+                                    }
+                                }}
+                                style={styles.categoryCard}
+                            >
+                                <View style={styles.categoryIconCircle}>
+                                    <MaterialCommunityIcons name="view-grid-outline" size={24} color={colors.primary} />
+                                </View>
+                                <Text style={styles.categoryLabel}>All</Text>
+                            </Pressable>
+                        </View>
+                    </View>
+
+                    {/* 4. Emerald Gradient Promo Banner */}
+                    <LinearGradient
+                        colors={["#0B6E4F", "#064E3B"]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.promoBanner}
+                    >
+                        <View style={{ flex: 1, gap: 6 }}>
+                            <View style={styles.offerBadge}>
+                                <Text style={styles.offerBadgeText}>Limited offer</Text>
+                            </View>
+                            <Text style={styles.promoTitle}>Smart Home{"\n"}Service</Text>
+                            <Pressable
+                                onPress={() => {
+                                    if (categories[0]) {
+                                        router.push({
+                                            pathname: "/(resident)/category/[id]",
+                                            params: { id: String(categories[0].id) },
+                                        });
+                                    }
+                                }}
+                                style={styles.promoBtn}
+                            >
+                                <MaterialCommunityIcons name="calendar-check" size={15} color={colors.primary} />
+                                <Text style={styles.promoBtnText}>Book Now</Text>
+                            </Pressable>
+                        </View>
+
+                        <View style={styles.discountCircle}>
+                            <Text style={styles.discountPct}>30%</Text>
+                            <Text style={styles.discountOff}>OFF</Text>
+                        </View>
+                    </LinearGradient>
+
+                    {/* 5. Popular Services */}
+                    <View style={styles.section}>
+                        <View style={styles.sectionHeader}>
+                            <Text style={styles.sectionTitle}>Popular services</Text>
+                            <Pressable
+                                onPress={() => {
+                                    if (categories[0]) {
+                                        router.push({
+                                            pathname: "/(resident)/category/[id]",
+                                            params: { id: String(categories[0].id), showAll: "1" },
+                                        });
+                                    }
+                                }}
+                            >
+                                <Text style={styles.viewAllText}>View All</Text>
+                            </Pressable>
+                        </View>
+
+                        {isLoading ? (
+                            <Text style={{ color: colors.muted }}>Loading services...</Text>
+                        ) : (
+                            popularServices.map((item) => (
+                                <View key={item.id} style={styles.popularCard}>
+                                    <View style={styles.popularIconBox}>
                                         <MaterialCommunityIcons
-                                            name={(cat.icon as any) || "wrench"}
-                                            size={24}
-                                            color={isHighlighted ? colors.onPrimary : colors.primary}
+                                            name={(item.categoryIcon as any) || "sparkles"}
+                                            size={28}
+                                            color={colors.primary}
                                         />
                                     </View>
-                                    <Text
-                                        numberOfLines={1}
-                                        style={[
-                                            styles.categoryLabel,
-                                            isHighlighted && { color: colors.onPrimary },
-                                        ]}
-                                    >
-                                        {cat.name}
-                                    </Text>
-                                </Pressable>
-                            );
-                        })}
 
-                        {/* "All" Button */}
-                        <Pressable
-                            onPress={() => {
-                                if (categories[0]) {
-                                    router.push({
-                                        pathname: "/(resident)/category/[id]",
-                                        params: { id: String(categories[0].id), showAll: "1" },
-                                    });
-                                }
-                            }}
-                            style={styles.categoryCard}
-                        >
-                            <View style={styles.categoryIconCircle}>
-                                <MaterialCommunityIcons name="view-grid-outline" size={24} color={colors.primary} />
-                            </View>
-                            <Text style={styles.categoryLabel}>All</Text>
-                        </Pressable>
-                    </View>
-                </View>
-
-                {/* 4. Promotional Offer Banner */}
-                <View style={styles.promoBanner}>
-                    <View style={{ flex: 1, gap: 6 }}>
-                        <View style={styles.offerBadge}>
-                            <Text style={styles.offerBadgeText}>Limited offer</Text>
-                        </View>
-                        <Text style={styles.promoTitle}>Smart Home{"\n"}Service</Text>
-                        <Pressable
-                            onPress={() => {
-                                if (categories[0]) {
-                                    router.push({
-                                        pathname: "/(resident)/category/[id]",
-                                        params: { id: String(categories[0].id) },
-                                    });
-                                }
-                            }}
-                            style={styles.promoBtn}
-                        >
-                            <MaterialCommunityIcons name="calendar-check" size={15} color={colors.primary} />
-                            <Text style={styles.promoBtnText}>Book Now</Text>
-                        </Pressable>
-                    </View>
-
-                    <View style={styles.discountCircle}>
-                        <Text style={styles.discountPct}>30%</Text>
-                        <Text style={styles.discountOff}>OFF</Text>
-                    </View>
-                </View>
-
-                {/* 5. Popular Services */}
-                <View style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>Popular services</Text>
-                        <Pressable
-                            onPress={() => {
-                                if (categories[0]) {
-                                    router.push({
-                                        pathname: "/(resident)/category/[id]",
-                                        params: { id: String(categories[0].id) },
-                                    });
-                                }
-                            }}
-                        >
-                            <Text style={styles.viewAllText}>View All</Text>
-                        </Pressable>
-                    </View>
-
-                    {isLoading ? (
-                        <Text style={{ color: colors.muted }}>Loading services...</Text>
-                    ) : (
-                        popularServices.map((item) => (
-                            <View key={item.id} style={styles.popularCard}>
-                                <View style={styles.popularIconBox}>
-                                    <MaterialCommunityIcons
-                                        name={(item.categoryIcon as any) || "sparkles"}
-                                        size={28}
-                                        color={colors.primary}
-                                    />
-                                </View>
-
-                                <View style={{ flex: 1, gap: 4 }}>
-                                    <Text style={styles.popularTitle} numberOfLines={1}>
-                                        {item.name}
-                                    </Text>
-                                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                                        <MaterialCommunityIcons name="star" size={14} color="#F59E0B" />
-                                        <Text style={{ fontSize: 12, color: colors.muted }}>4.8 · Verified</Text>
+                                    <View style={{ flex: 1, gap: 4 }}>
+                                        <Text style={styles.popularTitle} numberOfLines={1}>
+                                            {item.name}
+                                        </Text>
+                                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                                            <MaterialCommunityIcons name="star" size={14} color="#F59E0B" />
+                                            <Text style={{ fontSize: 12, color: colors.muted }}>4.8 · Verified</Text>
+                                        </View>
+                                        <Text style={styles.popularPrice}>
+                                            Starting {formatCurrency(item.base_price)}/{item.unit_label}
+                                        </Text>
                                     </View>
-                                    <Text style={styles.popularPrice}>
-                                        Starting {formatCurrency(item.base_price)}/{item.unit_label}
-                                    </Text>
-                                </View>
 
-                                <Pressable
-                                    onPress={() =>
-                                        router.push({
-                                            pathname: "/(resident)/service/[id]",
-                                            params: {
-                                                id: String(item.id),
-                                                categoryId: String(item.category_id),
-                                            },
-                                        })
-                                    }
-                                    style={styles.bookNowSmallBtn}
-                                >
-                                    <MaterialCommunityIcons name="calendar-plus" size={14} color={colors.onPrimary} />
-                                    <Text style={styles.bookNowSmallText}>Book Now</Text>
-                                </Pressable>
-                            </View>
-                        ))
-                    )}
-                </View>
-            </ScrollView>
-        </SafeAreaView>
+                                    <Pressable
+                                        onPress={() =>
+                                            router.push({
+                                                pathname: "/(resident)/service/[id]",
+                                                params: {
+                                                    id: String(item.id),
+                                                    categoryId: String(item.category_id),
+                                                },
+                                            })
+                                        }
+                                        style={styles.bookNowSmallBtn}
+                                    >
+                                        <MaterialCommunityIcons name="calendar-plus" size={14} color={colors.onPrimary} />
+                                        <Text style={styles.bookNowSmallText}>Book Now</Text>
+                                    </Pressable>
+                                </View>
+                            ))
+                        )}
+                    </View>
+                </ScrollView>
+            </SafeAreaView>
+        </View>
     );
 }
 
 const styles = StyleSheet.create({
-    safeArea: { flex: 1, backgroundColor: colors.background },
+    topGradient: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 260,
+    },
+
     scrollContent: { padding: 20, paddingBottom: 110, gap: 20 },
     headerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-    greetingLabel: { fontSize: 13, color: colors.muted },
-    userName: { fontSize: 20, fontWeight: "700", color: colors.text },
+    greetingLabel: { fontSize: 13, color: colors.softText, fontWeight: "500" },
+    userName: { fontSize: 20, fontWeight: "800", color: colors.text },
+
     iconCircle: {
         width: 42,
         height: 42,
@@ -292,8 +313,11 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         borderWidth: 1,
         borderColor: colors.border,
+        ...cardShadow,
     },
+
     searchRow: { flexDirection: "row", gap: 10 },
+
     searchInputWrap: {
         flex: 1,
         flexDirection: "row",
@@ -305,8 +329,11 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
         gap: 8,
+        ...cardShadow,
     },
+
     searchInput: { flex: 1, fontSize: 14, color: colors.text },
+
     filterBtn: {
         width: 46,
         height: 46,
@@ -316,12 +343,15 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         borderWidth: 1,
         borderColor: colors.border,
+        ...cardShadow,
     },
+
     section: { gap: 12 },
     sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     sectionTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
-    viewAllText: { fontSize: 13, fontWeight: "600", color: colors.primary },
+    viewAllText: { fontSize: 13, fontWeight: "700", color: colors.primary },
     categoriesGrid: { flexDirection: "row", gap: 10 },
+
     categoryCard: {
         flex: 1,
         backgroundColor: colors.card,
@@ -332,7 +362,9 @@ const styles = StyleSheet.create({
         gap: 8,
         borderWidth: 1,
         borderColor: colors.border,
+        ...cardShadow,
     },
+
     categoryIconCircle: {
         width: 44,
         height: 44,
@@ -341,14 +373,16 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     categoryLabel: { fontSize: 12, fontWeight: "600", color: colors.text, textAlign: "center" },
+
     promoBanner: {
-        backgroundColor: colors.primary,
         borderRadius: radius.card,
         padding: 18,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        ...cardShadow,
     },
     offerBadge: {
         alignSelf: "flex-start",
@@ -357,8 +391,10 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 999,
     },
+
     offerBadgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: "600" },
     promoTitle: { color: colors.onPrimary, fontSize: 20, fontWeight: "800", lineHeight: 25 },
+
     promoBtn: {
         alignSelf: "flex-start",
         flexDirection: "row",
@@ -370,7 +406,9 @@ const styles = StyleSheet.create({
         borderRadius: 999,
         marginTop: 4,
     },
+
     promoBtnText: { color: colors.primary, fontWeight: "700", fontSize: 12 },
+
     discountCircle: {
         width: 72,
         height: 72,
@@ -379,8 +417,10 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     discountPct: { fontSize: 18, fontWeight: "800", color: colors.primary },
     discountOff: { fontSize: 12, fontWeight: "700", color: colors.text },
+
     popularCard: {
         flexDirection: "row",
         alignItems: "center",
@@ -390,7 +430,9 @@ const styles = StyleSheet.create({
         gap: 12,
         borderWidth: 1,
         borderColor: colors.border,
+        ...cardShadow,
     },
+
     popularIconBox: {
         width: 56,
         height: 56,
@@ -399,8 +441,10 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     popularTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
     popularPrice: { fontSize: 13, fontWeight: "700", color: colors.primary },
+
     bookNowSmallBtn: {
         flexDirection: "row",
         alignItems: "center",
@@ -410,5 +454,6 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         borderRadius: 999,
     },
+
     bookNowSmallText: { color: colors.onPrimary, fontSize: 12, fontWeight: "700" },
 });
