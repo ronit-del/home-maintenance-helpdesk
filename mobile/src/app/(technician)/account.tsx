@@ -1,6 +1,5 @@
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { Avatar } from "@/components/design";
 import { Button, colors } from "@/components/ui";
 import { useAuth } from "@/services/auth";

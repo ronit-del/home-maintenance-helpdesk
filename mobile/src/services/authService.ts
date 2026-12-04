@@ -9,11 +9,13 @@ export const authService = {
     },
 
     async register(name: string, email: string, password: string): Promise<User> {
-        const { data } = await apiClient.post<User>("/auth/register", {
+        const payload = {
             name: name.trim(),
             email: email.trim(),
             password,
-        });
+        };
+
+        const { data } = await apiClient.post<User>("/auth/register", payload);
         return data;
     },
 

@@ -11,6 +11,10 @@ export interface CreateRequestPayload {
     contact_phone?: string;
     address_id?: number;
     address?: AddressInput;
+    scheduled_date?: string | null;
+    scheduled_slot?: string | null;
+    payment_method?: string | null;
+    payment_status?: string;
 }
 
 export const requestService = {
@@ -30,9 +34,7 @@ export const requestService = {
     },
 
     async updateStatus(id: string | number, status: Status): Promise<MaintenanceRequest> {
-        const { data } = await apiClient.patch<MaintenanceRequest>(`/requests/${id}/status`, {
-            status,
-        });
+        const { data } = await apiClient.patch<MaintenanceRequest>(`/requests/${id}/status`, { status });
         return data;
     },
 
@@ -42,9 +44,7 @@ export const requestService = {
     },
 
     async declineJob(id: string | number, reason: string): Promise<MaintenanceRequest> {
-        const { data } = await apiClient.post<MaintenanceRequest>(`/requests/${id}/decline`, {
-            reason,
-        });
+        const { data } = await apiClient.post<MaintenanceRequest>(`/requests/${id}/decline`, { reason });
         return data;
     },
 };

@@ -6,8 +6,7 @@ export const DEFAULT_THEME: ThemeName = "green";
 
 // Optional: set EXPO_PUBLIC_THEME=skyBlue in mobile/.env to override without editing code
 const fromEnv = process.env.EXPO_PUBLIC_THEME;
-export const themeName: ThemeName =
-    fromEnv && Object.keys(themes).includes(fromEnv) ? (fromEnv as ThemeName) : DEFAULT_THEME;
+export const themeName: ThemeName = fromEnv && Object.keys(themes).includes(fromEnv) ? (fromEnv as ThemeName) : DEFAULT_THEME;
 
 export const theme = themes[themeName];
 export const colors = theme.colors;

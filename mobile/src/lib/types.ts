@@ -1,6 +1,13 @@
 export type Role = "resident" | "technician" | "manager";
-export type Status = "open" | "assigned" | "in_progress" | "resolved" | "closed" | "cancelled";
 export type PricingType = "fixed" | "hourly" | "per_room" | "per_sqft";
+
+export type Status =
+    | "open"
+    | "assigned"
+    | "in_progress"
+    | "resolved"
+    | "closed"
+    | "cancelled";
 
 export interface AddressInput {
     label?: string | null;
@@ -74,7 +81,10 @@ export interface MaintenanceRequest {
     title: string;
     description: string;
     category_id: number;
-    category: Pick<ServiceCategory, "id" | "name" | "slug" | "description" | "icon">;
+    category: Pick<
+        ServiceCategory,
+        "id" | "name" | "slug" | "description" | "icon"
+    >;
     subcategory_id: number | null;
     subcategory: Subcategory | null;
     quantity: number;
@@ -89,6 +99,10 @@ export interface MaintenanceRequest {
     assigned_to_id: number | null;
     accepted_at: string | null;
     decline_reason: string | null;
+    scheduled_date?: string | null;
+    scheduled_slot?: string | null;
+    payment_method?: string | null;
+    payment_status?: string;
     created_at: string;
 }
 
@@ -100,7 +114,9 @@ export function formatAddress(a?: Partial<Address> | null): string {
         a.area_locality,
         a.landmark && `Near ${a.landmark}`,
         a.city,
-        a.state && a.postal_code ? `${a.state} - ${a.postal_code}` : a.state || a.postal_code,
+        a.state && a.postal_code
+            ? `${a.state} - ${a.postal_code}`
+            : a.state || a.postal_code,
         a.country,
     ]
         .filter(Boolean)

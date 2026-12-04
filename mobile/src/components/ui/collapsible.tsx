@@ -2,7 +2,6 @@ import { SymbolView } from 'expo-symbols';
 import { PropsWithChildren, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -46,9 +45,11 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: Spacing.two,
     },
+
     pressedHeading: {
         opacity: 0.7,
     },
+
     button: {
         width: Spacing.four,
         height: Spacing.four,
@@ -56,6 +57,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
+
     content: {
         marginTop: Spacing.three,
         borderRadius: Spacing.three,

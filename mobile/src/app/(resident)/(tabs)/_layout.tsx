@@ -2,7 +2,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
 import type { IconName } from "@/components/design";
 import { colors } from "@/components/ui";
 
@@ -13,12 +12,18 @@ function tab(title: string, icon: IconName) {
         tabBarIcon: ({ focused }: { focused: boolean }) => (
             <View
                 style={{
-                    width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center",
+                    width: 46,
+                    height: 46,
+                    borderRadius: 23,
+                    alignItems: "center",
+                    justifyContent: "center",
                     backgroundColor: focused ? colors.primary : "transparent",
                 }}
             >
                 <MaterialCommunityIcons
-                    name={icon} size={24} color={focused ? colors.onPrimary : colors.muted}
+                    name={icon}
+                    size={24}
+                    color={focused ? colors.onPrimary : colors.muted}
                 />
             </View>
         ),
@@ -50,12 +55,14 @@ export default function TabsLayout() {
                     shadowRadius: 12,
                     shadowOffset: { width: 0, height: 4 },
                 },
+
                 tabBarItemStyle: {
                     height: 64, // Matches the bar height so the icon centers vertically
                     paddingVertical: 0,
                     alignItems: "center",
                     justifyContent: "center",
                 },
+
                 tabBarIconStyle: {
                     flex: 1,
                     width: "100%",
@@ -65,7 +72,10 @@ export default function TabsLayout() {
             }}
         >
             <Tabs.Screen name="home" options={tab("Home", "home-variant")} />
-            <Tabs.Screen name="requests" options={tab("Requests", "clipboard-text")} />
+            <Tabs.Screen
+                name="requests"
+                options={tab("Requests", "clipboard-text")}
+            />
             <Tabs.Screen name="bills" options={tab("Bills", "receipt-text")} />
             <Tabs.Screen name="profile" options={tab("Profile", "account")} />
         </Tabs>

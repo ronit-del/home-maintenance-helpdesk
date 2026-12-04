@@ -1,8 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import {
-    createContext, useCallback, useContext, useEffect, useState, type ReactNode,
-} from "react";
-
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { clearToken, getStoredToken, storeToken } from "@/services/storage";
 import type { User } from "@/lib/types";
 import { authService, setApiToken, setUnauthorizedHandler } from "@/services";

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-
 import { Body, Button, ErrorText, Field, Screen, colors, radius } from "@/components/ui";
 import { useAuth } from "@/services/auth";
 import { formatAddress, formatCurrency } from "@/lib/types";
@@ -27,6 +26,7 @@ export default function NewRequest() {
     const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
         params.categoryId ? Number(params.categoryId) : null,
     );
+
     const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<number | null>(null);
     const [quantity, setQuantity] = useState<number>(1);
     const [selectedAddonIds, setSelectedAddonIds] = useState<number[]>([]);
@@ -110,9 +110,9 @@ export default function NewRequest() {
             const unitPrice = parseFloat(activeSubcategory.base_price) || 0;
             base = activeSubcategory.pricing_type === "fixed" ? unitPrice : unitPrice * quantity;
         }
-        const addonsSum = availableAddons
-            .filter((a) => selectedAddonIds.includes(a.id))
-            .reduce((sum, a) => sum + (parseFloat(a.price) || 0), 0);
+
+        const addonsSum = availableAddons.filter((a) => selectedAddonIds.includes(a.id)).reduce((sum, a) => sum + (parseFloat(a.price) || 0), 0);
+
         return base + addonsSum;
     }, [activeSubcategory, quantity, availableAddons, selectedAddonIds]);
 
@@ -153,6 +153,7 @@ export default function NewRequest() {
                 },
             });
         },
+
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["requests"] });
             await queryClient.invalidateQueries({ queryKey: ["addresses"] });
@@ -183,7 +184,7 @@ export default function NewRequest() {
     return (
         <Screen>
             {/* 1. Category Selector */}
-            <Body /* style={{ fontWeight: "700" }} */>Select Category</Body>
+            <Body>Select Category</Body>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {categories.map((c) => {
                     const selected = c.id === activeCategory?.id;
@@ -215,7 +216,7 @@ export default function NewRequest() {
             {/* 2. Subcategory Selector */}
             {activeCategory && activeCategory.subcategories.length > 0 && (
                 <View style={{ gap: 10 }}>
-                    <Body /* style={{ fontWeight: "700" }} */>Select Service</Body>
+                    <Body>Select Service</Body>
                     {activeCategory.subcategories.map((sub) => {
                         const selected = sub.id === activeSubcategory?.id;
                         return (
@@ -306,7 +307,7 @@ export default function NewRequest() {
             {/* 4. Optional Add-ons */}
             {availableAddons.length > 0 && (
                 <View style={{ gap: 10 }}>
-                    <Body /* style={{ fontWeight: "700" }} */>Optional Add-ons</Body>
+                    <Body>Optional Add-ons</Body>
                     {availableAddons.map((addon) => {
                         const checked = selectedAddonIds.includes(addon.id);
                         return (
@@ -363,7 +364,7 @@ export default function NewRequest() {
             />
 
             {/* 6. Service Address */}
-            <Body /* style={{ fontWeight: "700" }} */>Service Address</Body>
+            <Body>Service Address</Body>
             {savedAddresses.map((addr) => {
                 const active = selectedAddressId === addr.id;
                 return (

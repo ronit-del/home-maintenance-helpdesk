@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useState } from "react";
-
 import { AuthProvider } from "@/services/auth";
 
 export default function RootLayout() {

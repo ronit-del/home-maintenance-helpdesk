@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { Avatar, RequestCard, SectionHeader } from "@/components/design";
 import { Body, ErrorText, Loading, colors } from "@/components/ui";
 import { errorMessage } from "@/services/api";
@@ -12,6 +11,7 @@ import { requestService } from "@/services";
 export default function Jobs() {
     const router = useRouter();
     const { user } = useAuth();
+
     const { data, isLoading, error, refetch, isRefetching } = useQuery({
         queryKey: ["requests"],
         queryFn: () => requestService.list(),

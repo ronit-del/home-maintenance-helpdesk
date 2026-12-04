@@ -1,5 +1,4 @@
 import { Redirect, Stack } from "expo-router";
-
 import { Loading, colors } from "@/components/ui";
 import { useAuth } from "@/services/auth";
 

@@ -1,10 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
-import {
-    KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { StatusBadge, colors, radius } from "@/components/ui";
 import type { MaintenanceRequest, ServiceCategory } from "@/lib/types";
 

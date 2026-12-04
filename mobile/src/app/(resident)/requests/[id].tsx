@@ -1,9 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-
-import {
-    Body, Button, Card, ErrorText, Loading, Screen, StatusBadge, Title,
-} from "@/components/ui";
+import { Body, Button, Card, ErrorText, Loading, Screen, StatusBadge, Title } from "@/components/ui";
 import { errorMessage } from "@/services/api";
 import { formatAddress, type Status } from "@/lib/types";
 import { requestService } from "@/services";
@@ -41,6 +38,7 @@ export default function RequestDetails() {
                 <Button label="Cancel request" variant="danger" loading={change.isPending}
                     onPress={() => change.mutate("cancelled")} />
             )}
+
             {data.status === "resolved" && (
                 <>
                     <Button label="Confirm it's fixed" loading={change.isPending}
