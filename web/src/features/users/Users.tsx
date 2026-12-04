@@ -6,6 +6,7 @@ import {
     UserPlus,
     UsersRound,
     Wrench,
+    X,
 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { errorMessage, usersApi } from "../../api";
@@ -189,7 +190,7 @@ export function Users() {
                             setCreateError("");
                         }}
                     >
-                        <UserPlus size={15} />{" "}
+                        {showCreateForm ? <X size={15} /> : <UserPlus size={15} />}{" "}
                         {showCreateForm ? "Close form" : "Add technician"}
                     </button>
                 }
@@ -407,6 +408,7 @@ export function Users() {
                                 className="btn-secondary"
                                 onClick={() => setShowCreateForm(false)}
                             >
+                                <X size={15} />
                                 Cancel
                             </button>
                             <button

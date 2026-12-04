@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Plus } from "lucide-react";
+import { ArrowLeft, Check, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { catalogApi, errorMessage } from "../../api";
@@ -126,7 +126,7 @@ export function CategoryForm() {
 
                         {createMutation.error && <p role="alert" className="rounded-xl border border-negative/20 bg-negative/[.06] px-4 py-3 text-xs leading-5 text-negative">{errorMessage(createMutation.error)}</p>}
                         <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
-                            <Link to="/services" className="btn-secondary no-underline">Cancel</Link>
+                            <Link to="/services" className="btn-secondary no-underline"><X size={15} /> Cancel</Link>
                             <button type="submit" className="btn-primary" disabled={createMutation.isPending || name.trim().length < 2}>
                                 <Plus size={15} /> {createMutation.isPending ? "Creating category…" : "Create category"}
                             </button>

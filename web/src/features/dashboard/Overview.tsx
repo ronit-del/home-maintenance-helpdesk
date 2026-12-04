@@ -63,7 +63,7 @@ export function Overview() {
                 description="Keep an eye on incoming maintenance, technician assignments, and what needs attention."
                 actions={
                     <Link to="/requests" className="btn-primary no-underline">
-                        <Plus size={16} /> Manage requests
+                        <Plus size={15} /> Manage requests
                     </Link>
                 }
             />

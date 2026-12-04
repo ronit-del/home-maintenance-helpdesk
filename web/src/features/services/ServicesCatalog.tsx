@@ -5,7 +5,6 @@ import {
     ChevronLeft,
     ChevronRight,
     Edit,
-    Edit3,
     Eye,
     Layers3,
     Plus,
@@ -376,24 +375,24 @@ export function ServicesCatalog() {
                                                 onClick={() =>
                                                     navigate(`/services/${category.id}?edit=1`)
                                                 }
-                                                className="btn-quiet !size-8 !min-h-8 !p-0"
+                                                className="btn-secondary !size-8 !min-h-8 !p-0"
                                                 aria-label={`Edit ${category.name}`}
                                             >
-                                                <Edit3 size={14} />
+                                                <Edit size={14} />
                                             </button>
                                             <button
                                                 onClick={() => removeCategory(category)}
                                                 disabled={deleteMutation.isPending}
-                                                className="btn-quiet !size-8 !min-h-8 !p-0 text-negative"
+                                                className="btn-danger !size-8 !min-h-8 !p-0 text-negative"
                                                 aria-label={`Delete ${category.name}`}
                                             >
                                                 <Trash2 size={14} />
                                             </button>
                                             <Link
                                                 to={`/services/${category.id}`}
-                                                className="btn-secondary !min-h-8 !px-2.5 text-[9px] no-underline"
+                                                className="btn-secondary no-underline"
                                             >
-                                                Manage <ArrowUpRight size={12} />
+                                                <ArrowUpRight size={15} /> Manage
                                             </Link>
                                         </div>
                                     </div>

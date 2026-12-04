@@ -1,5 +1,4 @@
 import {
-    ChevronDown,
     ClipboardList,
     LayoutDashboard,
     LogOut,
@@ -11,8 +10,6 @@ import {
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { activeThemeName, applyTheme } from "../theme";
-import { themes, type ThemeName } from "../theme/themes";
 
 const navItems = [
     { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
@@ -23,15 +20,9 @@ const navItems = [
 
 export function DashboardLayout() {
     const { user, logout } = useAuth();
-    const [currentTheme, setCurrentTheme] = useState<ThemeName>(activeThemeName);
     const [menuOpen, setMenuOpen] = useState(false);
     const { pathname } = useLocation();
     const currentPage = navItems.find((item) => item.end ? pathname === item.to : pathname.startsWith(item.to));
-
-    const handleThemeSwitch = (name: ThemeName) => {
-        setCurrentTheme(name);
-        applyTheme(name);
-    };
 
     const avatar = user?.name?.trim().slice(0, 1).toUpperCase() ?? "M";
 
@@ -82,37 +73,6 @@ export function DashboardLayout() {
                         </NavLink>
                     ))}
                 </nav>
-
-                {/* <div className="mt-auto space-y-4">
-                    <label className="block space-y-2 px-1 text-[10px] font-bold uppercase tracking-[.12em] text-ink-muted">
-                        Appearance
-                        <span className="relative block">
-                            <select
-                                aria-label="Appearance theme"
-                                value={currentTheme}
-                                onChange={(event) => handleThemeSwitch(event.target.value as ThemeName)}
-                                className="field appearance-none py-2.5 pr-9 text-xs font-medium capitalize"
-                            >
-                                {(Object.keys(themes) as ThemeName[]).map((name) => (
-                                    <option key={name} value={name}>{name === "midnight" ? "Midnight" : name}</option>
-                                ))}
-                            </select>
-                            <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
-                        </span>
-                    </label>
-                    <div className="border-t border-line pt-4">
-                        <div className="flex min-w-0 items-center gap-3 px-1">
-                            <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-brand-soft text-xs font-bold text-brand">{avatar}</span>
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-xs font-semibold text-ink">{user?.name}</span>
-                                <span className="mt-0.5 block truncate text-[10px] text-ink-muted">{user?.email}</span>
-                            </span>
-                            <button onClick={logout} className="btn-quiet !size-9 !min-h-9 !p-0" title="Log out" aria-label="Log out">
-                                <LogOut size={15} />
-                            </button>
-                        </div>
-                    </div>
-                </div> */}
             </aside>
 
             <div className="min-h-screen lg:pl-[264px]">
