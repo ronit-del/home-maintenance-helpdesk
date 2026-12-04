@@ -1,10 +1,13 @@
-import type { AddressInput, Category, MaintenanceRequest, Status } from "@/lib/types";
+import type { AddressInput, MaintenanceRequest, Status } from "@/lib/types";
 import { apiClient } from "./api";
 
 export interface CreateRequestPayload {
     title: string;
     description: string;
-    category: Category;
+    category_id: number;
+    subcategory_id?: number | null;
+    quantity?: number;
+    addon_ids?: number[];
     contact_phone?: string;
     address_id?: number;
     address?: AddressInput;

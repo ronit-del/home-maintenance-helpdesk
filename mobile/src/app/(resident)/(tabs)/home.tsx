@@ -13,10 +13,9 @@ import {
 import { Body, ErrorText, Loading, colors, radius } from "@/components/ui";
 import { errorMessage } from "@/services/api";
 import { useAuth } from "@/services/auth";
-import type { Category, MaintenanceRequest } from "@/lib/types";
-import { requestService } from "@/services";
+import type { MaintenanceRequest } from "@/lib/types";
+import { catalogService, requestService } from "@/services";
 
-const categories = Object.keys(categoryIcons) as Category[];
 const finished = ["closed", "cancelled"];
 
 export default function ResidentHome() {
@@ -28,6 +27,12 @@ export default function ResidentHome() {
         queryKey: ["requests"],
         queryFn: () => requestService.list(),
     });
+
+    const categoriesQuery = useQuery({
+        queryKey: ["categories"],
+        queryFn: () => catalogService.list(),
+    });
+    const categories = categoriesQuery.data ?? [];
 
     if (isLoading) return <Loading />;
 
@@ -73,32 +78,35 @@ export default function ResidentHome() {
                     />
                 </View>
 
-                {/* {user && user.unit_id === null && (
-                    <View style={{ backgroundColor: colors.warningBg, borderRadius: radius.card, padding: 14 }}>
-                        <Text style={{ color: colors.warningText }}>
-                            {"Your flat hasn't been assigned yet. Ask your manager before reporting a problem."}
-                        </Text>
-                    </View>
-                )} */}
-
                 <View style={{ gap: 12 }}>
                     <SectionHeader title="Categories" />
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
                         {categories.map((c) => (
                             <Pressable
-                                key={c}
+                                key={c.id}
                                 accessibilityRole="button"
-                                accessibilityLabel={`Report a ${c} problem`}
-                                onPress={() => router.push({ pathname: "/new-request", params: { category: c } })}
+                                accessibilityLabel={`Book ${c.name}`}
+                                onPress={() =>
+                                    router.push({
+                                        pathname: "/new-request",
+                                        params: { categoryId: String(c.id) },
+                                    })
+                                }
                                 style={{
-                                    alignItems: "center", gap: 8, backgroundColor: colors.card,
-                                    borderRadius: radius.card, paddingVertical: 12, paddingHorizontal: 14,
-                                    minWidth: 92, borderWidth: 1, borderColor: colors.border,
+                                    alignItems: "center",
+                                    gap: 8,
+                                    backgroundColor: colors.card,
+                                    borderRadius: radius.card,
+                                    paddingVertical: 12,
+                                    paddingHorizontal: 14,
+                                    minWidth: 96,
+                                    borderWidth: 1,
+                                    borderColor: colors.border,
                                 }}
                             >
-                                <IconBadge name={categoryIcons[c]} size={44} />
-                                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>
-                                    {capitalize(c)}
+                                <IconBadge name={(c.icon as any) || "wrench"} size={44} />
+                                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }} numberOfLines={1}>
+                                    {c.name}
                                 </Text>
                             </Pressable>
                         ))}

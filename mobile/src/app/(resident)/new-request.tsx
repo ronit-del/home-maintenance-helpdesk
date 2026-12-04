@@ -1,27 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Body, Button, ErrorText, Field, Screen, colors, radius } from "@/components/ui";
 import { useAuth } from "@/services/auth";
-import { formatAddress, type Category } from "@/lib/types";
-import { addressService, errorMessage, requestService } from "@/services";
-
-const categories: Category[] = [
-    "plumbing", "electrical", "carpentry", "appliance", "cleaning", "other",
-];
+import { formatAddress, formatCurrency } from "@/lib/types";
+import { addressService, catalogService, errorMessage, requestService } from "@/services";
 
 export default function NewRequest() {
     const router = useRouter();
     const { user } = useAuth();
     const queryClient = useQueryClient();
-    const params = useLocalSearchParams<{ category?: string }>();
+    const params = useLocalSearchParams<{ categoryId?: string }>();
+
+    const { data: categories = [], isLoading: loadingCatalog } = useQuery({
+        queryKey: ["catalog", "categories"],
+        queryFn: catalogService.list,
+    });
 
     const { data: savedAddresses = [] } = useQuery({
         queryKey: ["addresses"],
         queryFn: addressService.listMine,
     });
+
+    const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+        params.categoryId ? Number(params.categoryId) : null,
+    );
+    const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<number | null>(null);
+    const [quantity, setQuantity] = useState<number>(1);
+    const [selectedAddonIds, setSelectedAddonIds] = useState<number[]>([]);
 
     const [selectedAddressId, setSelectedAddressId] = useState<number | "new">("new");
     const [title, setTitle] = useState("");
@@ -39,22 +47,90 @@ export default function NewRequest() {
     const [country, setCountry] = useState("India");
     const [postalCode, setPostalCode] = useState("");
 
-    const [category, setCategory] = useState<Category | null>(
-        categories.includes(params.category as Category) ? (params.category as Category) : null,
+    // Default to first category if none passed in route params
+    useEffect(() => {
+        if (categories.length > 0 && !selectedCategoryId) {
+            setSelectedCategoryId(categories[0].id);
+        }
+    }, [categories, selectedCategoryId]);
+
+    const activeCategory = useMemo(
+        () => categories.find((c) => c.id === selectedCategoryId) ?? null,
+        [categories, selectedCategoryId],
     );
 
+    const activeSubcategory = useMemo(
+        () =>
+            activeCategory?.subcategories.find((s) => s.id === selectedSubcategoryId) ?? null,
+        [activeCategory, selectedSubcategoryId],
+    );
+
+    // Select first subcategory when category changes
+    useEffect(() => {
+        if (!activeCategory) return;
+        const firstSub = activeCategory.subcategories[0] ?? null;
+        setSelectedSubcategoryId(firstSub ? firstSub.id : null);
+        setQuantity(firstSub ? firstSub.min_quantity : 1);
+        setSelectedAddonIds([]);
+    }, [activeCategory?.id]);
+
+    // Enforce min_quantity when subcategory changes
+    useEffect(() => {
+        if (activeSubcategory) {
+            setQuantity(activeSubcategory.min_quantity);
+            // Remove add-ons scoped to a different subcategory
+            setSelectedAddonIds((prev) =>
+                prev.filter((addonId) => {
+                    const addon = activeCategory?.addons.find((a) => a.id === addonId);
+                    return addon && (!addon.subcategory_id || addon.subcategory_id === activeSubcategory.id);
+                }),
+            );
+        }
+    }, [activeSubcategory?.id]);
+
+    // Default to user's saved address if available
     useEffect(() => {
         if (savedAddresses.length > 0 && selectedAddressId === "new") {
             setSelectedAddressId(user?.address_id ?? savedAddresses[0].id);
         }
     }, [savedAddresses, user?.address_id]);
 
+    // Filter add-ons applicable to the selected subcategory
+    const availableAddons = useMemo(() => {
+        if (!activeCategory) return [];
+        return activeCategory.addons.filter(
+            (a) => a.subcategory_id === null || a.subcategory_id === selectedSubcategoryId,
+        );
+    }, [activeCategory, selectedSubcategoryId]);
+
+    // Calculate live estimated total
+    const estimatedTotal = useMemo(() => {
+        let base = 0;
+        if (activeSubcategory) {
+            const unitPrice = parseFloat(activeSubcategory.base_price) || 0;
+            base = activeSubcategory.pricing_type === "fixed" ? unitPrice : unitPrice * quantity;
+        }
+        const addonsSum = availableAddons
+            .filter((a) => selectedAddonIds.includes(a.id))
+            .reduce((sum, a) => sum + (parseFloat(a.price) || 0), 0);
+        return base + addonsSum;
+    }, [activeSubcategory, quantity, availableAddons, selectedAddonIds]);
+
+    const toggleAddon = (id: number) => {
+        setSelectedAddonIds((prev) =>
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+        );
+    };
+
     const create = useMutation({
         mutationFn: () => {
             const base = {
-                title: title.trim(),
+                title: title.trim() || `${activeCategory?.name}${activeSubcategory ? ` - ${activeSubcategory.name}` : ""}`,
                 description: description.trim(),
-                category: category!,
+                category_id: activeCategory!.id,
+                subcategory_id: activeSubcategory?.id ?? null,
+                quantity,
+                addon_ids: selectedAddonIds,
                 contact_phone: contactPhone.trim() || undefined,
             };
 
@@ -92,40 +168,188 @@ export default function NewRequest() {
         postalCode.trim().length >= 4;
 
     const valid =
-        title.trim().length >= 3 &&
+        activeCategory !== null &&
         description.trim().length >= 10 &&
-        category !== null &&
         (selectedAddressId !== "new" || newAddressValid);
+
+    if (loadingCatalog) {
+        return (
+            <Screen>
+                <Body muted>Loading services...</Body>
+            </Screen>
+        );
+    }
 
     return (
         <Screen>
-            <Body muted>
-                For gas leaks, fire or electrical danger, contact local emergency services first.
-            </Body>
-
-            <Body>Category</Body>
+            {/* 1. Category Selector */}
+            <Body /* style={{ fontWeight: "700" }} */>Select Category</Body>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {categories.map((c) => (
-                    <Pressable
-                        key={c}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: category === c }}
-                        onPress={() => setCategory(c)}
-                        style={{
-                            paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1,
-                            borderColor: colors.primary,
-                            backgroundColor: category === c ? colors.primary : colors.card,
-                        }}
-                    >
-                        <Text style={{ color: category === c ? colors.onPrimary : colors.primary }}>{c}</Text>
-                    </Pressable>
-                ))}
+                {categories.map((c) => {
+                    const selected = c.id === activeCategory?.id;
+                    return (
+                        <Pressable
+                            key={c.id}
+                            onPress={() => setSelectedCategoryId(c.id)}
+                            style={{
+                                paddingHorizontal: 14,
+                                paddingVertical: 8,
+                                borderRadius: 999,
+                                borderWidth: 1,
+                                borderColor: colors.primary,
+                                backgroundColor: selected ? colors.primary : colors.card,
+                            }}
+                        >
+                            <Text style={{ color: selected ? colors.onPrimary : colors.primary, fontWeight: "600" }}>
+                                {c.name}
+                            </Text>
+                        </Pressable>
+                    );
+                })}
             </View>
 
-            <Field label="Problem Title *" placeholder="e.g. Kitchen tap leaking" value={title} onChangeText={setTitle} />
+            {activeCategory?.description && (
+                <Body muted /* style={{ fontSize: 13 }} */>{activeCategory.description}</Body>
+            )}
+
+            {/* 2. Subcategory Selector */}
+            {activeCategory && activeCategory.subcategories.length > 0 && (
+                <View style={{ gap: 10 }}>
+                    <Body /* style={{ fontWeight: "700" }} */>Select Service</Body>
+                    {activeCategory.subcategories.map((sub) => {
+                        const selected = sub.id === activeSubcategory?.id;
+                        return (
+                            <Pressable
+                                key={sub.id}
+                                onPress={() => setSelectedSubcategoryId(sub.id)}
+                                style={{
+                                    padding: 14,
+                                    borderRadius: radius.card,
+                                    borderWidth: 1.5,
+                                    borderColor: selected ? colors.primary : colors.border,
+                                    backgroundColor: selected ? colors.soft : colors.card,
+                                    gap: 4,
+                                }}
+                            >
+                                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                                    <Text style={{ fontWeight: "700", fontSize: 15, color: colors.text, flex: 1 }}>
+                                        {sub.name}
+                                    </Text>
+                                    <Text style={{ fontWeight: "700", fontSize: 15, color: colors.primary }}>
+                                        {formatCurrency(sub.base_price)} / {sub.unit_label}
+                                    </Text>
+                                </View>
+                                {sub.description && (
+                                    <Text style={{ fontSize: 13, color: colors.muted }}>{sub.description}</Text>
+                                )}
+                            </Pressable>
+                        );
+                    })}
+                </View>
+            )}
+
+            {/* 3. Quantity / Hours / Rooms Stepper (for non-fixed pricing) */}
+            {activeSubcategory && activeSubcategory.pricing_type !== "fixed" && (
+                <View
+                    style={{
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        padding: 14,
+                        borderRadius: radius.card,
+                        backgroundColor: colors.card,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                    }}
+                >
+                    <View>
+                        <Text style={{ fontWeight: "700", color: colors.text }}>
+                            Number of {activeSubcategory.unit_label}s
+                        </Text>
+                        <Text style={{ fontSize: 12, color: colors.muted }}>
+                            Minimum {activeSubcategory.min_quantity} {activeSubcategory.unit_label}(s)
+                        </Text>
+                    </View>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                        <Pressable
+                            onPress={() => setQuantity((q) => Math.max(activeSubcategory.min_quantity, q - 1))}
+                            style={{
+                                width: 34,
+                                height: 34,
+                                borderRadius: 17,
+                                borderWidth: 1,
+                                borderColor: colors.primary,
+                                alignItems: "center",
+                                justifyContent: "center",
+                            }}
+                        >
+                            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.primary }}>-</Text>
+                        </Pressable>
+                        <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>{quantity}</Text>
+                        <Pressable
+                            onPress={() => setQuantity((q) => q + 1)}
+                            style={{
+                                width: 34,
+                                height: 34,
+                                borderRadius: 17,
+                                backgroundColor: colors.primary,
+                                alignItems: "center",
+                                justifyContent: "center",
+                            }}
+                        >
+                            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.onPrimary }}>+</Text>
+                        </Pressable>
+                    </View>
+                </View>
+            )}
+
+            {/* 4. Optional Add-ons */}
+            {availableAddons.length > 0 && (
+                <View style={{ gap: 10 }}>
+                    <Body /* style={{ fontWeight: "700" }} */>Optional Add-ons</Body>
+                    {availableAddons.map((addon) => {
+                        const checked = selectedAddonIds.includes(addon.id);
+                        return (
+                            <Pressable
+                                key={addon.id}
+                                onPress={() => toggleAddon(addon.id)}
+                                style={{
+                                    padding: 12,
+                                    borderRadius: radius.card,
+                                    borderWidth: 1.5,
+                                    borderColor: checked ? colors.primary : colors.border,
+                                    backgroundColor: checked ? colors.soft : colors.card,
+                                    flexDirection: "row",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    gap: 10,
+                                }}
+                            >
+                                <View style={{ flex: 1, gap: 2 }}>
+                                    <Text style={{ fontWeight: "600", color: colors.text }}>{addon.name}</Text>
+                                    {addon.description && (
+                                        <Text style={{ fontSize: 12, color: colors.muted }}>{addon.description}</Text>
+                                    )}
+                                </View>
+                                <Text style={{ fontWeight: "700", color: colors.primary }}>
+                                    +{formatCurrency(addon.price)}
+                                </Text>
+                            </Pressable>
+                        );
+                    })}
+                </View>
+            )}
+
+            {/* 5. Issue Notes & Contact */}
             <Field
-                label="Description (min 10 chars) *"
-                placeholder="Describe the issue clearly..."
+                label="Request Title (Optional)"
+                placeholder={activeSubcategory ? activeSubcategory.name : "e.g. 2 BHK Deep Cleaning"}
+                value={title}
+                onChangeText={setTitle}
+            />
+            <Field
+                label="Additional Instructions (min 10 chars) *"
+                placeholder="Mention specific stains, access instructions, or preferred time..."
                 value={description}
                 onChangeText={setDescription}
                 multiline
@@ -138,7 +362,8 @@ export default function NewRequest() {
                 onChangeText={setContactPhone}
             />
 
-            <Body>Service Address</Body>
+            {/* 6. Service Address */}
+            <Body /* style={{ fontWeight: "700" }} */>Service Address</Body>
             {savedAddresses.map((addr) => {
                 const active = selectedAddressId === addr.id;
                 return (
@@ -196,9 +421,26 @@ export default function NewRequest() {
                 </>
             )}
 
+            {/* 7. Live Price Summary & Submit */}
+            <View
+                style={{
+                    padding: 16,
+                    borderRadius: radius.card,
+                    backgroundColor: colors.soft,
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                }}
+            >
+                <Text style={{ fontWeight: "700", fontSize: 15, color: colors.softText }}>Estimated Total</Text>
+                <Text style={{ fontWeight: "800", fontSize: 20, color: colors.primary }}>
+                    {formatCurrency(estimatedTotal)}
+                </Text>
+            </View>
+
             {create.error && <ErrorText>{errorMessage(create.error)}</ErrorText>}
             <Button
-                label="Submit request"
+                label={`Confirm Booking · ${formatCurrency(estimatedTotal)}`}
                 onPress={() => create.mutate()}
                 loading={create.isPending}
                 disabled={!valid}

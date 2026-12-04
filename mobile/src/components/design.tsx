@@ -6,13 +6,13 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { StatusBadge, colors, radius } from "@/components/ui";
-import type { Category, MaintenanceRequest } from "@/lib/types";
+import type { MaintenanceRequest, ServiceCategory } from "@/lib/types";
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 export const TAB_SPACE = 110;
 
-export const categoryIcons: Record<Category, IconName> = {
+export const categoryIcons: Record<string, IconName> = {
     plumbing: "pipe-wrench",
     electrical: "flash",
     carpentry: "hammer",
@@ -22,6 +22,10 @@ export const categoryIcons: Record<Category, IconName> = {
 };
 
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+export function categoryIcon(category: Pick<ServiceCategory, "slug" | "icon">): IconName {
+    return categoryIcons[category.slug] ?? (category.icon as IconName) ?? "wrench";
+}
 
 export function IconBadge({ name, size = 48 }: { name: IconName; size?: number }) {
     return (
@@ -101,13 +105,13 @@ export function RequestCard({
             }}
         >
             <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-                <IconBadge name={categoryIcons[item.category]} />
+                <IconBadge name={categoryIcon(item.category)} />
                 <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }} numberOfLines={1}>
                         {item.title}
                     </Text>
                     <Text style={{ color: colors.muted }} numberOfLines={1}>
-                        {capitalize(item.category)} · {item.address.area_locality}, {item.address.city}
+                        {item.category.name} · {item.address.area_locality}, {item.address.city}
                     </Text>
                 </View>
             </View>

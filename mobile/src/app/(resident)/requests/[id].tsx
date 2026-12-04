@@ -31,7 +31,7 @@ export default function RequestDetails() {
             <StatusBadge status={data.status} />
             <Card>
                 <Body>{data.description}</Body>
-                <Body muted>{data.category} · {data.address.city} · {data.priority} priority</Body>
+                <Body muted>{data.category.name} · {data.address.city} · {data.priority} priority</Body>
                 <Body muted>Address: {formatAddress(data.address)}</Body>
                 {data.contact_phone && <Body muted>Phone: {data.contact_phone}</Body>}
             </Card>
