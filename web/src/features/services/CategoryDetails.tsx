@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     ArrowLeft,
-    ChevronDown,
     CirclePlus,
     Edit,
     PackagePlus,
@@ -12,7 +11,7 @@ import {
     Wrench,
     X,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type MouseEvent } from "react";
 import {
     Link,
     useNavigate,
@@ -248,6 +247,17 @@ export function CategoryDetails() {
             setSearchParams(next ? { edit: "1" } : {});
             return next;
         });
+    };
+    const openSubcategoryEditor = (
+        event: MouseEvent<HTMLButtonElement>,
+        subcategoryId: number,
+    ) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const details = event.currentTarget.closest("details");
+        if (details) details.open = true;
+        setEditingSubcategory(subcategoryId);
+        setShowSubForm(false);
     };
 
     const readSubcategoryPayload = (
@@ -847,12 +857,9 @@ export function CategoryDetails() {
                                             className="btn-secondary !size-8 !min-h-8 !p-0"
                                             title="Edit subcategory"
                                             aria-label={`Edit ${subcategory.name}`}
-                                            onClick={() => {
-                                                setEditingSubcategory(
-                                                    isEditing ? null : subcategory.id,
-                                                );
-                                                setShowSubForm(false);
-                                            }}
+                                            onClick={(event) =>
+                                                openSubcategoryEditor(event, subcategory.id)
+                                            }
                                         >
                                             <Edit size={13} />
                                         </button>
@@ -871,10 +878,6 @@ export function CategoryDetails() {
                                             <Trash2 size={13} />
                                         </button>
                                     </span>
-                                    <ChevronDown
-                                        size={16}
-                                        className="shrink-0 text-ink-muted transition-transform duration-200 group-open:rotate-180"
-                                    />
                                 </summary>
                                 <div className="accordion-content border-t border-line bg-canvas/35 p-4 sm:p-5">
                                     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -887,12 +890,9 @@ export function CategoryDetails() {
                                                 type="button"
                                                 className="btn-secondary !size-8 !min-h-8 !p-0"
                                                 aria-label={`Edit ${subcategory.name}`}
-                                                onClick={() => {
-                                                    setEditingSubcategory(
-                                                        isEditing ? null : subcategory.id,
-                                                    );
-                                                    setShowSubForm(false);
-                                                }}
+                                                onClick={(event) =>
+                                                    openSubcategoryEditor(event, subcategory.id)
+                                                }
                                             >
                                                 <Edit size={13} />
                                             </button>

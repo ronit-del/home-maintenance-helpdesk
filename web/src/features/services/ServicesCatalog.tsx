@@ -9,6 +9,7 @@ import {
     Layers3,
     Plus,
     Trash2,
+    WrenchIcon,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { catalogApi, errorMessage } from "../../api";
@@ -133,7 +134,7 @@ export function ServicesCatalog() {
                 description="Organize the services customers can book. Create a category, then its subcategories and add-ons."
                 actions={
                     <Link to="/services/new" className="btn-primary no-underline">
-                        <Plus size={15} /> Add category
+                        <WrenchIcon size={15} /> Add category
                     </Link>
                 }
             />
