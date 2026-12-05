@@ -28,9 +28,9 @@ managers assign them and technicians fix them.
 
 ## Project Structure
 
-- `backend/` : APIs and AI features
-- `web/` : manager dashboard
-- `mobile/` : resident and technician app
+- `backend/` : API(s) and AI Features
+- `web/` : Manager Dashboard
+- `mobile/` : Resident and Technician App
 
 ## Setup
 
