@@ -98,7 +98,7 @@ USERS_TO_SEED = [
     # MANAGERS
     {
         "name": "Sarah Jenkins",
-        "email": "sarah.manager@helpdesk.com",
+        "email": "ben.edward@example.com",
         "phone": "+15550199",
         "role": UserRole.MANAGER,
         "password": "strong_password_123",

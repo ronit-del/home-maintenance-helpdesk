@@ -335,7 +335,7 @@ async def accept_job(
         notif_type="job_accepted",
         request_id=saved_item.id,
     )
-    await ws_manager.broadcast_to_managers(
+    await ws_manager.broadcast_to_manager(
         {
             "event": "job_accepted",
             "request_id": saved_item.id,
@@ -354,7 +354,9 @@ async def decline_job(
     user: User = Depends(require_roles(UserRole.TECHNICIAN)),
     db: Session = Depends(get_db),
 ):
+    print(user.id, "item", request_id)
     item = get_assigned_job(db, request_id, user)
+    print(user.id, "item", item.accepted_at)
     if item.accepted_at is not None:
         raise HTTPException(status_code=409, detail="Accepted jobs can't be declined")
 
@@ -383,7 +385,7 @@ async def decline_job(
         notif_type="job_declined",
         request_id=saved_item.id,
     )
-    await ws_manager.broadcast_to_managers(
+    await ws_manager.broadcast_to_manager(
         {
             "event": "job_declined",
             "request_id": saved_item.id,

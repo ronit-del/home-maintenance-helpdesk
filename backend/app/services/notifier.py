@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.models import Notification, User, UserRole
 
 
-class WebConnectionManger:
+class WebConnectionManager:
     def __init__(self):
         self.active_connections: list[WebSocket] = []
 
@@ -26,7 +26,7 @@ class WebConnectionManger:
                 self.disconnect(connection)
 
 
-ws_manager = WebConnectionManger
+ws_manager = WebConnectionManager()
 
 
 def send_expo_push(token: str, title: str, body: str, data: dict | None = None):
