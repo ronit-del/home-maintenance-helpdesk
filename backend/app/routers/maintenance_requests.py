@@ -7,7 +7,7 @@ from app.core.dependencies import get_current_user, require_roles
 from app.models import *
 from app.schemas import *
 from decimal import Decimal
-from app.services.ai_matcher import AIMatchResult, recommend_technician_for_request
+from app.services import *
 
 router = APIRouter(prefix="/requests", tags=["maintenance requests"])
 
@@ -56,7 +56,7 @@ def save(db: Session, item: MaintenanceRequest) -> MaintenanceRequest:
 
 
 @router.post("", response_model=RequestRead, status_code=status.HTTP_201_CREATED)
-def create_request(
+async def create_request(
     data: RequestCreate,
     user: User = Depends(require_roles(UserRole.RESIDENT)),
     db: Session = Depends(get_db),
@@ -145,7 +145,40 @@ def create_request(
         item.assigned_to_id = ai_match.recommended_technician_id
         item.status = S.ASSIGNED
 
-    return save(db, item)
+    saved_item = save(db, item)
+
+    # Notify Assigned Technician
+    if saved_item.assigned_to_id:
+        tech = db.get(User, saved_item.assigned_to_id)
+        if tech:
+            notify_user(
+                db=db,
+                user=tech,
+                title="New Job Assigned!",
+                body=f"{saved_item.category.name} in {saved_item.address.area_locality}. Tap to accept or decline.",
+                notif_type="job_assigned",
+                request_id=saved_item.id,
+            )
+
+    # Notify Web Managers
+    notify_all_managers(
+        db=db,
+        title="New Service Request",
+        body=f"#{saved_item.id} ({saved_item.category.name}) created by {user.name}.",
+        notif_type="request_created",
+        request_id=saved_item.id,
+    )
+
+    await ws_manager.broadcast_to_manager(
+        {
+            "event": "new_request",
+            "request_id": saved_item.id,
+            "title": "New Service Request",
+            "body": f"#{saved_item.id} {saved_item.title}",
+        }
+    )
+
+    return saved_item
 
 
 @router.get("", response_model=list[RequestRead])
@@ -270,7 +303,7 @@ def get_assigned_job(db: Session, request_id: int, user: User) -> MaintenanceReq
 
 
 @router.post("/{request_id}/accept", response_model=RequestRead)
-def accept_job(
+async def accept_job(
     request_id: int,
     user: User = Depends(require_roles(UserRole.TECHNICIAN)),
     db: Session = Depends(get_db),
@@ -280,11 +313,42 @@ def accept_job(
         raise HTTPException(status_code=409, detail="Job already accepted")
 
     item.accepted_at = datetime.now(timezone.utc)
-    return save(db, item)
+    saved_item = save(db, item)
+
+    # 1. Notify the Customer (DB + Expo Push)
+    customer = db.get(User, saved_item.created_by_id)
+    if customer:
+        notify_user(
+            db=db,
+            user=customer,
+            title="Technician Accepted Your Booking!",
+            body=f"{user.name} has accepted your {saved_item.category.name} request.",
+            notif_type="job_accepted",
+            request_id=saved_item.id,
+        )
+
+    # 2. Notify Web Managers (DB + Live WebSocket Alert)
+    notify_all_managers(
+        db=db,
+        title="Job Accepted",
+        body=f"Technician {user.name} accepted Request #{saved_item.id}.",
+        notif_type="job_accepted",
+        request_id=saved_item.id,
+    )
+    await ws_manager.broadcast_to_managers(
+        {
+            "event": "job_accepted",
+            "request_id": saved_item.id,
+            "title": "Job Accepted",
+            "body": f"{user.name} accepted Request #{saved_item.id}",
+        }
+    )
+
+    return saved_item
 
 
 @router.post("/{request_id}/decline", response_model=RequestRead)
-def decline_job(
+async def decline_job(
     request_id: int,
     data: RequestDecline,
     user: User = Depends(require_roles(UserRole.TECHNICIAN)),
@@ -297,4 +361,35 @@ def decline_job(
     item.assigned_to_id = None
     item.status = S.OPEN
     item.decline_reason = data.reason
-    return save(db, item)
+    saved_item = save(db, item)
+
+    # 1. Notify the Customer (DB + Expo Push)
+    customer = db.get(User, saved_item.created_by_id)
+    if customer:
+        notify_user(
+            db=db,
+            user=customer,
+            title="Reassigning Your Technician",
+            body=f"We are assigning another specialist for your {saved_item.category.name} request.",
+            notif_type="job_declined",
+            request_id=saved_item.id,
+        )
+
+    # 2. Alert Web Managers Immediately (DB + Live WebSocket Alert)
+    notify_all_managers(
+        db=db,
+        title="Technician Declined Request!",
+        body=f"{user.name} declined #{saved_item.id}. Reason: {data.reason}",
+        notif_type="job_declined",
+        request_id=saved_item.id,
+    )
+    await ws_manager.broadcast_to_managers(
+        {
+            "event": "job_declined",
+            "request_id": saved_item.id,
+            "title": "Technician Declined!",
+            "body": f"{user.name} declined #{saved_item.id}: {data.reason}",
+        }
+    )
+
+    return saved_item

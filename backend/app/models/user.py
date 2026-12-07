@@ -43,3 +43,5 @@ class User(Base):
     address: Mapped["Address | None"] = relationship(
         foreign_keys=[address_id], lazy="selectin"
     )
+
+    expo_push_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
