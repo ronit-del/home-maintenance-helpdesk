@@ -10,6 +10,7 @@ const Overview = lazy(() => import("./features/dashboard/Overview").then((module
 const RequestDetail = lazy(() => import("./features/requests/RequestDetail").then((module) => ({ default: module.RequestDetail })));
 const RequestsList = lazy(() => import("./features/requests/RequestsList").then((module) => ({ default: module.RequestsList })));
 const Users = lazy(() => import("./features/users/Users").then((module) => ({ default: module.Users })));
+const TechnicianForm = lazy(() => import("./features/users/TechnicianForm").then((module) => ({ default: module.TechnicianForm })));
 const ServicesCatalog = lazy(() => import("./features/services/ServicesCatalog").then((module) => ({ default: module.ServicesCatalog })));
 const CategoryForm = lazy(() => import("./features/services/CategoryForm").then((module) => ({ default: module.CategoryForm })));
 const CategoryDetails = lazy(() => import("./features/services/CategoryDetails").then((module) => ({ default: module.CategoryDetails })));
@@ -46,6 +47,8 @@ export default function App() {
                                 <Route path="services/new" element={<CategoryForm />} />
                                 <Route path="services/:categoryId" element={<CategoryDetails />} />
                                 <Route path="users" element={<Users />} />
+                                <Route path="users/technicians/new" element={<TechnicianForm />} />
+                                <Route path="users/:userId/edit" element={<TechnicianForm />} />
                             </Route>
                             <Route path="*" element={<Navigate to="/" replace />} />
                         </Routes>

@@ -1,6 +1,15 @@
 import type { AddressInput, Role, User } from "../lib/types";
 import { apiClient } from "./client";
 
+export interface TechnicianUpdate {
+    name: string;
+    email: string;
+    phone?: string | null;
+    password?: string;
+    address: AddressInput;
+    is_active: boolean;
+}
+
 export const usersApi = {
     async list(role?: Role, city?: string): Promise<User[]> {
         const params = new URLSearchParams();
@@ -14,11 +23,19 @@ export const usersApi = {
     async createTechnician(payload: {
         name: string;
         email: string;
-        phone?: string;
+        phone?: string | null;
         password: string;
         address: AddressInput;
     }): Promise<User> {
         const { data } = await apiClient.post<User>("/users/technicians", payload);
+        return data;
+    },
+
+    async updateTechnician(userId: number, payload: TechnicianUpdate): Promise<User> {
+        const { data } = await apiClient.patch<User>(
+            `/users/technicians/${userId}`,
+            payload,
+        );
         return data;
     },
 

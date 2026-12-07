@@ -32,4 +32,14 @@ export const requestsApi = {
         });
         return data;
     },
+
+    async aiRecommend(id: string | number) {
+        const { data } = await apiClient.get<{
+            recommended_technician_id: number | null;
+            suggested_priority: Priority;
+            summary_reason: string;
+            ranked_candidates: { technician_id: number; match_score: number; reason: string }[];
+        }>(`/requests/${id}/ai-recommend`);
+        return data;
+    },
 };
