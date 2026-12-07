@@ -95,13 +95,6 @@ export default function Welcome() {
                             </View>
                             <Text style={styles.brandName}>HomeCare</Text>
                         </View>
-
-                        <Pressable
-                            onPress={() => router.push("/login")}
-                            style={styles.skipPill}
-                        >
-                            <Text style={styles.skipText}>Skip</Text>
-                        </Pressable>
                     </View>
 
                     <View style={styles.illustrationWrap}>

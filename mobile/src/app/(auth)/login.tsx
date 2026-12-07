@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,6 +9,7 @@ import { errorMessage } from "@/services";
 import { useAuth } from "@/services/auth";
 
 export default function Login() {
+    const router = useRouter();
     const { login } = useAuth();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -20,6 +21,7 @@ export default function Login() {
         setLoading(true);
         try {
             await login(email.trim(), password);
+            router.replace("/");
         } catch (err) {
             setError(errorMessage(err));
         } finally {

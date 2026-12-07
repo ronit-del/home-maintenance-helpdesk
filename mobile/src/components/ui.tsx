@@ -129,6 +129,19 @@ export function Body({
     );
 }
 
+export function Card({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
+    const Wrapper = onPress ? Pressable : View;
+    return (
+        <Wrapper onPress={onPress} style={styles.card}>
+            {children}
+        </Wrapper>
+    );
+}
+
+export function Title({ children }: { children: ReactNode }) {
+    return <Text style={styles.title}>{children}</Text>;
+}
+
 export function ErrorText({ children }: { children: ReactNode }) {
     return (
         <Text style={{ color: colors.danger, fontSize: 13, fontWeight: "600" }}>
@@ -218,7 +231,7 @@ export function Button({
     onPress: () => void;
     loading?: boolean;
     disabled?: boolean;
-    variant?: "primary" | "soft";
+    variant?: "primary" | "secondary" | "soft" | "danger";
 }) {
     const isPrimary = variant === "primary";
     return (
@@ -257,6 +270,11 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         height: 260,
+    },
+
+    card: {
+        backgroundColor: colors.card, borderRadius: 16, padding: 16, gap: 8,
+        borderWidth: 1, borderColor: colors.border,
     },
 
     screenInner: {
@@ -298,4 +316,6 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: "700",
     },
+
+    title: { fontSize: 24, fontWeight: "700", color: colors.text },
 });

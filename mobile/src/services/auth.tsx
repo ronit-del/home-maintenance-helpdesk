@@ -1,14 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { clearToken, getStoredToken, storeToken } from "@/services/storage";
-import type { User } from "@/lib/types";
+import type { AddressInput, User } from "@/lib/types";
 import { authService, setApiToken, setUnauthorizedHandler } from "@/services";
 
 interface AuthContextValue {
     user: User | null;
     ready: boolean;
     login: (email: string, password: string) => Promise<void>;
-    register: (name: string, email: string, password: string) => Promise<void>;
+    register: (
+        name: string,
+        email: string,
+        password: string,
+        address?: AddressInput,
+    ) => Promise<void>;
     logout: () => Promise<void>;
 }
 
@@ -57,8 +62,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await storeToken(access_token);
     };
 
-    const register = async (name: string, email: string, password: string) => {
-        await authService.register(name, email, password);
+    const register = async (
+        name: string,
+        email: string,
+        password: string,
+        address?: AddressInput,
+    ) => {
+        await authService.register(name, email, password, address);
         await login(email, password);
     };
 

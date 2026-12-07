@@ -1,4 +1,4 @@
-import type { User } from "@/lib/types";
+import type { AddressInput, User } from "@/lib/types";
 import { apiClient } from "./api";
 
 export const authService = {
@@ -8,11 +8,17 @@ export const authService = {
         return data;
     },
 
-    async register(name: string, email: string, password: string): Promise<User> {
+    async register(
+        name: string,
+        email: string,
+        password: string,
+        address?: AddressInput,
+    ): Promise<User> {
         const payload = {
             name: name.trim(),
             email: email.trim(),
             password,
+            ...(address ? { address } : {}),
         };
 
         const { data } = await apiClient.post<User>("/auth/register", payload);
