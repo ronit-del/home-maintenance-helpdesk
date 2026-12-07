@@ -31,7 +31,7 @@ export default function Login() {
 
     return (
         <LinearGradient
-            colors={["#064E3B", "#0B6E4F", "#10B981"]}
+            colors={[colors.primaryDark, colors.primary, "#27856B"]}
             locations={[0, 0.45, 1]}
             style={{ flex: 1 }}
         >
@@ -113,8 +113,8 @@ const styles = StyleSheet.create({
         ...cardShadow,
     },
 
-    title: { fontSize: 28, fontWeight: "800", color: "#FFFFFF" },
-    subtitle: { fontSize: 15, color: "#D1FAE5" },
+    title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5, color: "#FFFFFF" },
+    subtitle: { fontSize: 14, color: "#D8EEE4" },
 
     sheet: {
         flex: 1,

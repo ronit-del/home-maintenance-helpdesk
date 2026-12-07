@@ -13,12 +13,16 @@ export default function NewRequest() {
     const queryClient = useQueryClient();
     const params = useLocalSearchParams<{ categoryId?: string }>();
 
-    const { data: categories = [], isLoading: loadingCatalog } = useQuery({
+    const {
+        data: categories = [],
+        isLoading: loadingCatalog,
+        error: catalogError,
+    } = useQuery({
         queryKey: ["catalog", "categories"],
         queryFn: catalogService.list,
     });
 
-    const { data: savedAddresses = [] } = useQuery({
+    const { data: savedAddresses = [], error: addressError } = useQuery({
         queryKey: ["addresses"],
         queryFn: addressService.listMine,
     });
@@ -183,6 +187,8 @@ export default function NewRequest() {
 
     return (
         <Screen>
+            {catalogError && <ErrorText>{errorMessage(catalogError)}</ErrorText>}
+            {addressError && <ErrorText>{errorMessage(addressError)}</ErrorText>}
             {/* 1. Category Selector */}
             <Body>Select Category</Body>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

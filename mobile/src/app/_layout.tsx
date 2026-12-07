@@ -8,7 +8,15 @@ function RootNavigator() {
     const { user } = useAuth();
 
     usePushNotifications(Boolean(user), user?.role);
-    return <Stack screenOptions={{ headerShown: false }} />;
+    return (
+        <Stack
+            screenOptions={{
+                headerShown: false,
+                animation: "slide_from_right",
+                contentStyle: { backgroundColor: "#F5F8F6" },
+            }}
+        />
+    );
 }
 
 export default function RootLayout() {

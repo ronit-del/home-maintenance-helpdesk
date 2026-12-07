@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, radius } from "@/components/ui";
+import { Button, colors, radius } from "@/components/ui";
 import { formatCurrency } from "@/lib/types";
 
 export default function BookingConfirmedScreen() {
@@ -43,7 +43,9 @@ export default function BookingConfirmedScreen() {
                     <Text style={styles.confirmedTitle}>Your Booking is</Text>
                     <Text style={styles.confirmedHighlight}>Confirmed!</Text>
                     <Text style={styles.bookingIdText}>
-                        Booking ID: #CH{String(params.bookingId || "1001").padStart(4, "0")}
+                        {params.bookingId
+                            ? `Booking ID: #CH${String(params.bookingId).padStart(4, "0")}`
+                            : "Booking reference unavailable"}
                     </Text>
                     <Text style={styles.subText}>
                         A verified technician will be assigned shortly.
@@ -140,12 +142,10 @@ export default function BookingConfirmedScreen() {
 
             {/* Bottom Button */}
             <View style={styles.bottomBar}>
-                <Pressable
+                <Button
                     onPress={() => router.replace("/(resident)/(tabs)/requests")}
-                    style={styles.viewBookingsBtn}
-                >
-                    <Text style={styles.viewBookingsText}>View My Bookings</Text>
-                </Pressable>
+                    label="View my requests"
+                />
             </View>
         </SafeAreaView>
     );
@@ -234,16 +234,4 @@ const styles = StyleSheet.create({
         borderTopColor: colors.border,
     },
 
-    viewBookingsBtn: {
-        backgroundColor: colors.primary,
-        paddingVertical: 15,
-        borderRadius: 999,
-        alignItems: "center",
-    },
-
-    viewBookingsText: {
-        color: colors.onPrimary,
-        fontSize: 16,
-        fontWeight: "700",
-    },
 });

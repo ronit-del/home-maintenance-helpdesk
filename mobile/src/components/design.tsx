@@ -2,8 +2,11 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { StatusBadge, colors, radius } from "@/components/ui";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { StatusBadge, cardShadow, colors, radius } from "@/components/ui";
 import type { MaintenanceRequest, ServiceCategory } from "@/lib/types";
+
+const REQUEST_CARD_ENTRY = FadeInDown.duration(320);
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -21,7 +24,11 @@ export const categoryIcons: Record<string, IconName> = {
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function categoryIcon(category: Pick<ServiceCategory, "slug" | "icon">): IconName {
-    return categoryIcons[category.slug] ?? (category.icon as IconName) ?? "wrench";
+    const mappedIcon = categoryIcons[category.slug];
+    if (mappedIcon) return mappedIcon;
+    return Object.prototype.hasOwnProperty.call(MaterialCommunityIcons.glyphMap, category.icon)
+        ? category.icon as IconName
+        : "wrench";
 }
 
 export function IconBadge({ name, size = 48 }: { name: IconName; size?: number }) {
@@ -43,6 +50,8 @@ export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
             style={{
                 width: size, height: size, borderRadius: size / 2,
                 backgroundColor: colors.primary, alignItems: "center", justifyContent: "center",
+                borderWidth: 3, borderColor: "#FFFFFF",
+                ...cardShadow,
             }}
         >
             <Text style={{ color: colors.onPrimary, fontSize: size * 0.4, fontWeight: "700" }}>
@@ -57,10 +66,10 @@ export function SectionHeader({
 }: { title: string; actionLabel?: string; onAction?: () => void }) {
     return (
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>{title}</Text>
+            <Text style={{ fontSize: 18, fontWeight: "800", letterSpacing: -0.3, color: colors.text }}>{title}</Text>
             {actionLabel && onAction && (
                 <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}>
-                    <Text style={{ color: colors.primary, fontWeight: "600" }}>{actionLabel}</Text>
+                    <Text style={{ color: colors.primary, fontWeight: "700" }}>{actionLabel}</Text>
                 </Pressable>
             )}
         </View>
@@ -75,15 +84,30 @@ export function Chip({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={onPress}
-            style={{
-                paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999,
-                backgroundColor: selected ? colors.primary : colors.card,
-                borderWidth: 1, borderColor: selected ? colors.primary : colors.border,
-            }}
+            style={({ pressed }) => ({
+                opacity: pressed ? 0.88 : 1,
+                transform: [{ scale: pressed ? 0.98 : 1 }],
+            })}
         >
-            <Text style={{ color: selected ? colors.onPrimary : colors.text, fontWeight: "600" }}>
-                {label}
-            </Text>
+            <View
+                style={{
+                    paddingHorizontal: 18,
+                    paddingVertical: 9,
+                    borderRadius: 999,
+                    backgroundColor: selected ? colors.primary : colors.card,
+                    borderWidth: 1,
+                    borderColor: selected ? colors.primary : colors.border,
+                    ...(!selected ? cardShadow : {}),
+                }}
+            >
+                <Text style={{
+                    color: selected ? colors.onPrimary : colors.text,
+                    fontWeight: "700",
+                    fontSize: 13,
+                }}>
+                    {label}
+                </Text>
+            </View>
         </Pressable>
     );
 }
@@ -92,40 +116,52 @@ export function RequestCard({
     item, onPress,
 }: { item: MaintenanceRequest; onPress: () => void }) {
     return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`View details for ${item.title}`}
-            onPress={onPress}
-            style={{
-                backgroundColor: colors.card, borderRadius: radius.card, padding: 16, gap: 12,
-                borderWidth: 1, borderColor: colors.border,
-            }}
-        >
-            <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-                <IconBadge name={categoryIcon(item.category)} />
-                <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }} numberOfLines={1}>
-                        {item.title}
-                    </Text>
-                    <Text style={{ color: colors.muted }} numberOfLines={1}>
-                        {item.category.name} · {item.address.area_locality}, {item.address.city}
-                    </Text>
-                </View>
-            </View>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <StatusBadge status={item.status} />
-                <Text style={{ color: colors.muted }}>{capitalize(item.priority)} priority</Text>
-            </View>
-            <View
-                style={{
-                    backgroundColor: colors.soft, borderRadius: 999, paddingVertical: 10,
-                    flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6,
-                }}
+        <Animated.View entering={REQUEST_CARD_ENTRY}>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`View details for ${item.title}`}
+                onPress={onPress}
+                style={({ pressed }) => ({
+                    backgroundColor: colors.card,
+                    borderRadius: radius.card,
+                    padding: 17,
+                    gap: 14,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    ...cardShadow,
+                    opacity: pressed ? 0.94 : 1,
+                    transform: [{ scale: pressed ? 0.99 : 1 }],
+                })}
             >
-                <MaterialCommunityIcons name="eye-outline" size={18} color={colors.softText} />
-                <Text style={{ color: colors.softText, fontWeight: "600" }}>View details</Text>
-            </View>
-        </Pressable>
+                <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+                    <IconBadge name={categoryIcon(item.category)} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }} numberOfLines={1}>
+                            {item.title}
+                        </Text>
+                        <Text style={{ color: colors.muted }} numberOfLines={1}>
+                            {item.category.name} · {item.address.area_locality}, {item.address.city}
+                        </Text>
+                    </View>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <StatusBadge status={item.status} />
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        <View style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: 4,
+                            backgroundColor: item.priority === "urgent" || item.priority === "high"
+                                ? colors.danger
+                                : item.priority === "medium" ? colors.warning : colors.success,
+                        }} />
+                        <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}>
+                            {capitalize(item.priority)} priority
+                        </Text>
+                    </View>
+                </View>
+            </Pressable>
+        </Animated.View>
     );
 }
 

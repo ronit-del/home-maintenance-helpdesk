@@ -5,15 +5,16 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BottomFadeOverlay, cardShadow, colors, radius } from "@/components/ui";
+import { categoryIcon } from "@/components/design";
+import { BottomFadeOverlay, Button, cardShadow, colors, EmptyState, ErrorText, Loading, radius, Screen } from "@/components/ui";
 import { formatCurrency } from "@/lib/types";
-import { catalogService } from "@/services";
+import { catalogService, errorMessage } from "@/services";
 
 export default function ServiceDetailsScreen() {
     const router = useRouter();
     const { id, categoryId } = useLocalSearchParams<{ id: string; categoryId: string }>();
 
-    const { data: categories = [] } = useQuery({
+    const { data: categories = [], isLoading, error } = useQuery({
         queryKey: ["catalog", "categories"],
         queryFn: catalogService.list,
     });
@@ -70,11 +71,25 @@ export default function ServiceDetailsScreen() {
         );
     };
 
+    if (isLoading) return <Loading label="Loading service details" />;
+    if (error) {
+        return (
+            <Screen>
+                <ErrorText>{errorMessage(error)}</ErrorText>
+                <Button label="Go back" variant="secondary" onPress={() => router.back()} />
+            </Screen>
+        );
+    }
     if (!category || !activeSub) {
         return (
-            <SafeAreaView style={styles.safeArea}>
-                <Text style={{ padding: 20, color: colors.muted }}>Loading service details...</Text>
-            </SafeAreaView>
+            <Screen>
+                <EmptyState
+                    icon="toolbox-outline"
+                    title="Service not found"
+                    message="This service may no longer be available."
+                    action={<Button label="Go back" variant="secondary" onPress={() => router.back()} />}
+                />
+            </Screen>
         );
     }
 
@@ -97,7 +112,7 @@ export default function ServiceDetailsScreen() {
 
                     <View style={styles.heroIconWrap}>
                         <MaterialCommunityIcons
-                            name={(category.icon as any) || "broom"}
+                            name={categoryIcon(category)}
                             size={64}
                             color={colors.primary}
                         />
@@ -110,9 +125,8 @@ export default function ServiceDetailsScreen() {
                     <View style={styles.titleRatingRow}>
                         <Text style={styles.title}>{activeSub.name}</Text>
                         <View style={styles.ratingRow}>
-                            <MaterialCommunityIcons name="star" size={16} color="#F59E0B" />
-                            <Text style={styles.ratingBold}>4.7</Text>
-                            <Text style={styles.ratingCount}>(250+)</Text>
+                            <MaterialCommunityIcons name="shape-outline" size={14} color={colors.primary} />
+                            <Text style={styles.categoryPill} numberOfLines={1}>{category.name}</Text>
                         </View>
                     </View>
 
@@ -326,8 +340,7 @@ const styles = StyleSheet.create({
 
     title: { flex: 1, fontSize: 21, fontWeight: "800", color: colors.text },
     ratingRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-    ratingBold: { fontSize: 14, fontWeight: "700", color: colors.text },
-    ratingCount: { fontSize: 12, color: colors.muted },
+    categoryPill: { fontSize: 12, fontWeight: "700", color: colors.primary },
     description: { fontSize: 14, color: colors.muted, lineHeight: 20 },
     section: { gap: 10, marginTop: 4 },
     sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.text },

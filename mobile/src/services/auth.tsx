@@ -15,6 +15,7 @@ interface AuthContextValue {
         address?: AddressInput,
     ) => Promise<void>;
     logout: () => Promise<void>;
+    refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -31,6 +32,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
     }, [queryClient]);
 
+    const refreshUser = useCallback(async () => {
+        const me = await authService.getMe();
+        setUser(me);
+    }, []);
+
     useEffect(() => {
         setUnauthorizedHandler(() => {
             logout();
@@ -40,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (saved) {
                 setApiToken(saved);
                 try {
-                    setUser(await authService.getMe());
+                    await refreshUser();
                 } catch {
                     setApiToken(null);
                     await clearToken();
@@ -48,13 +54,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
             setReady(true);
         })();
-    }, [logout]);
+    }, [logout, refreshUser]);
 
     const login = async (email: string, password: string) => {
         const { access_token } = await authService.login(email, password);
         setApiToken(access_token);
         try {
-            setUser(await authService.getMe());
+            await refreshUser();
         } catch (error) {
             setApiToken(null);
             throw error;
@@ -73,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, ready, login, register, logout }}>
+        <AuthContext.Provider value={{ user, ready, login, register, logout, refreshUser }}>
             {children}
         </AuthContext.Provider>
     );

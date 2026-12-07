@@ -14,6 +14,9 @@ export default function TechnicianLayout() {
             screenOptions={{
                 headerTintColor: colors.primary,
                 headerStyle: { backgroundColor: colors.background },
+                headerTitleStyle: { color: colors.text, fontWeight: "700" },
+                animation: "slide_from_right",
+                contentStyle: { backgroundColor: colors.background },
             }}
         >
             <Stack.Screen name="jobs/index" options={{ title: "My jobs" }} />

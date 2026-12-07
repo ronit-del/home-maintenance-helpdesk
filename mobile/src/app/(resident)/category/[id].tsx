@@ -5,9 +5,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { cardShadow, colors, radius } from "@/components/ui";
+import { categoryIcon } from "@/components/design";
+import { ErrorText, cardShadow, colors, radius } from "@/components/ui";
 import { formatCurrency } from "@/lib/types";
-import { catalogService } from "@/services";
+import { catalogService, errorMessage } from "@/services";
 
 type FilterPill = "all" | "under_500" | "hourly" | "fixed";
 
@@ -22,7 +23,7 @@ export default function CategoryServicesScreen() {
     const [filter, setFilter] = useState<FilterPill>("all");
     const [sortAsc, setSortAsc] = useState<boolean>(true);
 
-    const { data: categories = [], isLoading } = useQuery({
+    const { data: categories = [], isLoading, error } = useQuery({
         queryKey: ["catalog", "categories"],
         queryFn: catalogService.list,
     });
@@ -167,7 +168,7 @@ export default function CategoryServicesScreen() {
                     <View>
                         <Text style={styles.subHeaderTitle}>Available Services</Text>
                         <Text style={styles.subHeaderCount}>
-                            {filteredSubcategories.length} verified services available
+                            {filteredSubcategories.length} services available
                         </Text>
                     </View>
 
@@ -188,6 +189,8 @@ export default function CategoryServicesScreen() {
                 >
                     {isLoading ? (
                         <Text style={{ color: colors.muted }}>Loading services...</Text>
+                    ) : error ? (
+                        <ErrorText>{errorMessage(error)}</ErrorText>
                     ) : filteredSubcategories.length === 0 ? (
                         <Text style={{ color: colors.muted }}>
                             No services match this filter.
@@ -198,7 +201,7 @@ export default function CategoryServicesScreen() {
                                 <View style={styles.cardTop}>
                                     <View style={styles.cardThumb}>
                                         <MaterialCommunityIcons
-                                            name={(selectedCategory?.icon as any) || "wrench"}
+                                            name={selectedCategory ? categoryIcon(selectedCategory) : "wrench"}
                                             size={32}
                                             color={colors.primary}
                                         />
@@ -215,14 +218,9 @@ export default function CategoryServicesScreen() {
                                             <Text style={styles.cardPrice}>
                                                 {formatCurrency(sub.base_price)}/{sub.unit_label}
                                             </Text>
-                                            <View style={styles.ratingBadge}>
-                                                <MaterialCommunityIcons
-                                                    name="star"
-                                                    size={13}
-                                                    color="#F59E0B"
-                                                />
-                                                <Text style={styles.ratingText}>4.8</Text>
-                                            </View>
+                                            <Text style={styles.pricingType}>
+                                                {sub.pricing_type === "fixed" ? "Fixed price" : `Per ${sub.unit_label}`}
+                                            </Text>
                                         </View>
                                     </View>
                                 </View>
@@ -386,17 +384,7 @@ const styles = StyleSheet.create({
 
     cardPrice: { fontSize: 15, fontWeight: "700", color: colors.primary },
 
-    ratingBadge: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        backgroundColor: "#FEF3C7",
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 999,
-    },
-
-    ratingText: { fontSize: 12, fontWeight: "700", color: "#92400E" },
+    pricingType: { fontSize: 11, fontWeight: "600", color: colors.muted },
     cardActions: { flexDirection: "row", gap: 10 },
 
     secondaryBtn: {

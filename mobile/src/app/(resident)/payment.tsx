@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ErrorText, Field, colors, radius } from "@/components/ui";
+import { Button, ErrorText, Field, colors, radius } from "@/components/ui";
 import { formatCurrency } from "@/lib/types";
 import { errorMessage, requestService } from "@/services";
 
@@ -13,7 +13,7 @@ const PAYMENT_METHODS = [
     { id: "Card", label: "Credit / Debit Card", icon: "credit-card-outline" },
     { id: "NetBanking", label: "Net Banking", icon: "bank-outline" },
     { id: "Cash", label: "Pay After Service", icon: "cash" },
-];
+] as const;
 
 export default function PaymentScreen() {
     const router = useRouter();
@@ -107,6 +107,8 @@ export default function PaymentScreen() {
                     return (
                         <Pressable
                             key={m.id}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: active }}
                             onPress={() => setSelectedMethod(m.id)}
                             style={[
                                 styles.methodCard,
@@ -117,7 +119,7 @@ export default function PaymentScreen() {
                             ]}
                         >
                             <MaterialCommunityIcons
-                                name={m.icon as any}
+                                name={m.icon}
                                 size={24}
                                 color={colors.primary}
                             />
@@ -156,20 +158,12 @@ export default function PaymentScreen() {
             </ScrollView>
 
             <View style={styles.bottomBar}>
-                <Pressable
-                    disabled={confirmBooking.isPending}
+                <Button
+                    label={`Confirm & Pay ${formatCurrency(params.grandTotal || "0")}`}
                     onPress={() => confirmBooking.mutate()}
-                    style={[
-                        styles.confirmBtn,
-                        confirmBooking.isPending && { opacity: 0.6 },
-                    ]}
-                >
-                    <Text style={styles.confirmText}>
-                        {confirmBooking.isPending
-                            ? "Confirming Payment..."
-                            : `Confirm & Pay ${formatCurrency(params.grandTotal || "0")}`}
-                    </Text>
-                </Pressable>
+                    loading={confirmBooking.isPending}
+                    disabled={confirmBooking.isPending}
+                />
             </View>
         </SafeAreaView>
     );
@@ -236,12 +230,4 @@ const styles = StyleSheet.create({
         borderTopColor: colors.border,
     },
 
-    confirmBtn: {
-        backgroundColor: colors.primary,
-        paddingVertical: 15,
-        borderRadius: 999,
-        alignItems: "center",
-    },
-
-    confirmText: { color: colors.onPrimary, fontSize: 16, fontWeight: "700" },
 });

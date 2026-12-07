@@ -4,10 +4,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Field, colors, radius } from "@/components/ui";
+import { Button, ErrorText, Field, colors, radius } from "@/components/ui";
 import { useAuth } from "@/services/auth";
 import { formatAddress, formatCurrency } from "@/lib/types";
-import { addressService } from "@/services";
+import { addressService, errorMessage } from "@/services";
 
 const TIME_SLOTS = [
     "09:00 AM",
@@ -69,7 +69,7 @@ export default function CheckoutScreen() {
     const [notes, setNotes] = useState("");
     const [contactPhone, setContactPhone] = useState(user?.phone ?? "");
 
-    const { data: savedAddresses = [] } = useQuery({
+    const { data: savedAddresses = [], error: addressError } = useQuery({
         queryKey: ["addresses"],
         queryFn: addressService.listMine,
     });
@@ -263,6 +263,7 @@ export default function CheckoutScreen() {
 
                 {/* 4. Address Selection */}
                 <Text style={styles.sectionTitle}>Service Address</Text>
+                {addressError && <ErrorText>{errorMessage(addressError)}</ErrorText>}
                 {savedAddresses.map((addr) => {
                     const active = selectedAddressId === addr.id;
                     return (
@@ -386,15 +387,11 @@ export default function CheckoutScreen() {
 
             {/* Sticky Bottom Pay Now Button */}
             <View style={styles.bottomBar}>
-                <Pressable
+                <Button
                     disabled={!canProceed}
                     onPress={handleProceedToPayment}
-                    style={[styles.payNowBtn, !canProceed && { opacity: 0.5 }]}
-                >
-                    <Text style={styles.payNowText}>
-                        Pay Now ({formatCurrency(grandTotal)})
-                    </Text>
-                </Pressable>
+                    label={`Pay now · ${formatCurrency(grandTotal)}`}
+                />
             </View>
         </SafeAreaView>
     );
@@ -512,12 +509,4 @@ const styles = StyleSheet.create({
         borderTopColor: colors.border,
     },
 
-    payNowBtn: {
-        backgroundColor: colors.primary,
-        paddingVertical: 15,
-        borderRadius: 999,
-        alignItems: "center",
-    },
-
-    payNowText: { color: colors.onPrimary, fontSize: 16, fontWeight: "700" },
 });
