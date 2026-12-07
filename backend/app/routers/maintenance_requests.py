@@ -7,6 +7,7 @@ from app.core.dependencies import get_current_user, require_roles
 from app.models import *
 from app.schemas import *
 from decimal import Decimal
+from app.services.ai_matcher import AIMatchResult, recommend_technician_for_request
 
 router = APIRouter(prefix="/requests", tags=["maintenance requests"])
 
@@ -134,6 +135,16 @@ def create_request(
         created_by_id=user.id,
     )
     db.add(item)
+    db.commit()
+    db.refresh(item)
+
+    # AI auto-assign nearby technician (runs for BOTH new and saved addresses)
+    ai_match = recommend_technician_for_request(db, item)
+    item.priority = ai_match.suggested_priority
+    if ai_match.recommended_technician_id is not None:
+        item.assigned_to_id = ai_match.recommended_technician_id
+        item.status = S.ASSIGNED
+
     return save(db, item)
 
 
@@ -186,6 +197,16 @@ def assign_request(
     item.accepted_at = None  # the new technician must accept
     item.decline_reason = None
     return save(db, item)
+
+
+@router.get("/{request_id}/ai-recommend", response_model=AIMatchResult)
+def get_ai_recommendation(
+    request_id: int,
+    user: User = Depends(require_roles(UserRole.MANAGER)),
+    db: Session = Depends(get_db),
+):
+    item = get_request_or_404(db, request_id, user)
+    return recommend_technician_for_request(db, item)
 
 
 @router.patch("/{request_id}/priority", response_model=RequestRead)

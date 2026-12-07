@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
 
     # Optional until you build the AI features
-    anthropic_api_key: SecretStr | None = None
-    ai_model: str = "claude-sonnet-5-5"
+    gemini_api_key: SecretStr | None = None
+    ai_model: str = "gemini-2.5-flash"
 
 
 settings = Settings()

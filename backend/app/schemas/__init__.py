@@ -24,6 +24,9 @@ from app.schemas.service_catalog import (
 
 from app.schemas.user import (
     TechnicianCreate,
+    TechnicianUpdate,
+    UserAddressUpdate,
+    UserRead,
     UserRoleUpdate,
 )
 
@@ -47,5 +50,8 @@ __all__ = [
     "SubcategoryRead",
     "SubcategoryUpdate",
     "TechnicianCreate",
+    "TechnicianUpdate",
+    "UserAddressUpdate",
     "UserRoleUpdate",
+    "UserRead",
 ]

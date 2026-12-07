@@ -6,13 +6,8 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import require_roles
 from app.core.security import hash_password
-from app.models import Address, User, UserRole
-from app.schemas.user import (
-    TechnicianCreate,
-    UserAddressUpdate,
-    UserRead,
-    UserRoleUpdate,
-)
+from app.models import *
+from app.schemas import *
 
 router = APIRouter(prefix="/users", tags=["users"])
 require_manager = require_roles(UserRole.MANAGER)
@@ -60,6 +55,7 @@ def create_technician(data: TechnicianCreate, db: Session = Depends(get_db)):
         phone=data.phone,
         password_hash=hash_password(data.password),
         role=UserRole.TECHNICIAN,
+        is_active=True,
     )
     db.add(technician)
     try:
@@ -72,6 +68,70 @@ def create_technician(data: TechnicianCreate, db: Session = Depends(get_db)):
     except IntegrityError:
         db.rollback()
         raise duplicate
+
+    db.refresh(technician)
+    return technician
+
+
+@router.patch(
+    "/technicians/{user_id}",
+    response_model=UserRead,
+    dependencies=[Depends(require_manager)],
+)
+def update_technician(
+    user_id: int, data: TechnicianUpdate, db: Session = Depends(get_db)
+):
+    technician = get_user_or_404(db, user_id)
+    if technician.role != UserRole.TECHNICIAN:
+        raise HTTPException(status_code=404, detail="Technician not found")
+
+    updates = data.model_dump(exclude_unset=True)
+    if any(
+        field in updates and updates[field] is None
+        for field in ("name", "email", "is_active")
+    ):
+        raise HTTPException(status_code=422, detail="Invalid technician details")
+
+    email = updates.get("email")
+    if email is not None:
+        email = email.lower()
+        duplicate = db.scalar(
+            select(User).where(User.email == email, User.id != technician.id)
+        )
+        if duplicate:
+            raise HTTPException(status_code=409, detail="Email already registered")
+        technician.email = email
+
+    for field in ("name", "phone", "is_active"):
+        if field in updates:
+            setattr(technician, field, updates[field])
+
+    password = updates.get("password")
+    if password:
+        technician.password_hash = hash_password(password)
+
+    if "address" in updates and updates["address"] is not None:
+        address_data = updates["address"]
+        address = (
+            db.get(Address, technician.address_id)
+            if technician.address_id is not None
+            else None
+        )
+
+        if address is None or address.user_id != technician.id:
+            address = Address(**address_data, user_id=technician.id)
+            db.add(address)
+            db.flush()
+            technician.address_id = address.id
+        else:
+            for field, value in address_data.items():
+                setattr(address, field, value)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email already registered")
 
     db.refresh(technician)
     return technician

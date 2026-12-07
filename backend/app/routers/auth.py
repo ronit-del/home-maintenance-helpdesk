@@ -12,7 +12,7 @@ from app.core.security import (
     verify_password,
 )
 from app.core.dependencies import get_current_user
-from app.models import User, UserRole
+from app.models import Address, User, UserRole
 from app.schemas.auth import Token
 from app.schemas.user import UserCreate, UserRead
 
@@ -36,17 +36,15 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
         phone=data.phone,
         password_hash=hash_password(data.password),
         role=UserRole.RESIDENT,
-        flat_number=data.flat_number,
-        building_number=data.building_number,
-        area_locality=data.area_locality,
-        landmark=data.landmark,
-        city=data.city,
-        state=data.state,
-        country=data.country,
-        postal_code=data.postal_code,
     )
     db.add(user)
     try:
+        if data.address is not None:
+            db.flush()
+            address = Address(**data.address.model_dump(), user_id=user.id)
+            db.add(address)
+            db.flush()
+            user.address_id = address.id
         db.commit()
     except IntegrityError:  # same email registered at the same moment
         db.rollback()
