@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useRouter } from "expo-router";
+import { Link, Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,18 +10,25 @@ import { useAuth } from "@/services/auth";
 
 export default function Login() {
     const router = useRouter();
-    const { login } = useAuth();
+    const { user, ready, login } = useAuth();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+
+    if (ready && user) {
+        if (user.role === "technician") {
+            return <Redirect href="/(technician)/(tabs)/home" />;
+        }
+        return <Redirect href="/(resident)/(tabs)/home" />;
+    }
 
     const handleLogin = async () => {
         setError("");
         setLoading(true);
         try {
             await login(email.trim(), password);
-            router.replace("/(technician)/(tabs)/home");
+            router.replace("/");
         } catch (err) {
             setError(errorMessage(err));
         } finally {
@@ -31,11 +38,12 @@ export default function Login() {
 
     return (
         <LinearGradient
-            colors={[colors.primaryDark, colors.primary, "#27856B"]}
+            colors={["#064E3B", "#0B6E4F", "#10B981"]}
             locations={[0, 0.45, 1]}
             style={{ flex: 1 }}
         >
             <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+                {/* Top Brand Header */}
                 <View style={styles.topHeader}>
                     <View style={styles.logoBadge}>
                         <MaterialCommunityIcons
@@ -78,7 +86,7 @@ export default function Login() {
                         disabled={!email.trim() || !password}
                     />
 
-                    <Link href="/register" asChild>
+                    <Link href="/(auth)/register" asChild>
                         <Pressable style={{ alignItems: "center", paddingVertical: 8 }}>
                             <Text style={{ color: colors.muted, fontSize: 14 }}>
                                 No account?{" "}

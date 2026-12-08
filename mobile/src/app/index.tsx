@@ -1,20 +1,12 @@
 import { Redirect } from "expo-router";
-import { Body, Button, Loading, Screen, Title } from "@/components/ui";
 import { useAuth } from "@/services/auth";
 
 export default function Index() {
-    const { user, ready, logout } = useAuth();
+    const { user, ready } = useAuth();
 
-    if (!ready) return <Loading />;
-    if (!user) return <Redirect href="/welcome" />;
-    if (user.role === "resident") return <Redirect href="/home" />;
+    if (!ready) return null;
+    if (!user) return <Redirect href="/(auth)/welcome" />;
     if (user.role === "technician") return <Redirect href="/(technician)/(tabs)/home" />;
 
-    return (
-        <Screen>
-            <Title>Managers use the web dashboard</Title>
-            <Body muted>This app is for residents and technicians.</Body>
-            <Button label="Log out" variant="secondary" onPress={logout} />
-        </Screen>
-    );
+    return <Redirect href="/(resident)/(tabs)/home" />;
 }
