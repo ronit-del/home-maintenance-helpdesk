@@ -1,21 +1,29 @@
+import os
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.config import settings
 
 from app.routers import *
 
 app = FastAPI(title="Home Maintenance Helpdesk")
 
+allowed_origins: list[str] = []
+for raw_urls in (settings.web_url, settings.mobile_web_url):
+    for url in raw_urls.split(","):
+        clean_url = url.strip().rstrip("/")
+        if clean_url and clean_url not in allowed_origins:
+            allowed_origins.append(clean_url)
+
+print("allowed_origins:", allowed_origins)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5175",
-        "http://localhost:8081",
-    ],
+    allow_origins=allowed_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )

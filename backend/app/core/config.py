@@ -9,7 +9,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]  # the backend folder
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", extra="ignore")
 
-    # Required: the app won't start without these
+    # Required: fetched directly from .env (no hardcoded fallback)
     database_url: str
     jwt_secret: SecretStr
     jwt_algorithm: str = "HS256"
@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     # Optional until you build the AI features
     gemini_api_key: SecretStr | None = None
     ai_model: str = "gemini-2.5-flash"
+
+    # Fetched directly from WEB_URL and MOBILE_WEB_URL in .env
+    web_url: str
+    mobile_web_url: str
 
 
 settings = Settings()
