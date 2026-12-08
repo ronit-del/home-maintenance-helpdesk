@@ -75,6 +75,7 @@ async def notify_user_live(
     body: str,
     notif_type: str,
     request_id: int | None = None,
+    request_payload: dict | None = None,
 ) -> Notification:
     notif = Notification(
         user_id=user.id,
@@ -92,8 +93,18 @@ async def notify_user_live(
         user.id,
         {
             "event": notif_type,
+            "notification": {
+                "id": notif.id,
+                "request_id": notif.request_id,
+                "title": notif.title,
+                "body": notif.body,
+                "type": notif.type,
+                "is_read": notif.is_read,
+                "created_at": notif.created_at.isoformat(),
+            },
             "notification_id": notif.id,
             "request_id": request_id,
+            "request": request_payload,
             "title": title,
             "body": body,
         },
@@ -116,6 +127,7 @@ async def notify_all_managers_live(
     body: str,
     notif_type: str,
     request_id: int | None = None,
+    request_payload: dict | None = None,
 ):
     managers = db.scalars(select(User).where(User.role == UserRole.MANAGER)).all()
     for mgr in managers:
@@ -133,6 +145,7 @@ async def notify_all_managers_live(
         {
             "event": notif_type,
             "request_id": request_id,
+            "request": request_payload,
             "title": title,
             "body": body,
         }

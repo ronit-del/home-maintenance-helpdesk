@@ -1,4 +1,5 @@
 from app.models.address import Address
+from app.models.bill import Bill, PaymentMethod, PaymentStatus
 from app.models.maintenance_request import (
     MaintenanceRequest,
     RequestPriority,
@@ -10,9 +11,12 @@ from app.models.user import User, UserRole
 
 __all__ = [
     "Address",
+    "Bill",
     "Category",
     "MaintenanceRequest",
     "Notification",
+    "PaymentMethod",
+    "PaymentStatus",
     "PricingType",
     "RequestPriority",
     "RequestStatus",

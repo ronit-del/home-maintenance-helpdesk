@@ -15,7 +15,7 @@ class PushTokenRegister(BaseModel):
     expo_push_token: str
 
 
-@router.post("register_push_token")
+@router.post("/register_push_token")
 def register_push_token(
     data: PushTokenRegister,
     user: User = Depends(get_current_user),
@@ -26,7 +26,7 @@ def register_push_token(
     return {"status": "registered"}
 
 
-@router.get("get_notification")
+@router.get("/get_notification")
 def get_notification(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -34,7 +34,7 @@ def get_notification(
     return db.scalars(
         select(Notification)
         .where(Notification.user_id == user.id)
-        .order_by(Notification.id.decs())
+        .order_by(Notification.id.desc())
         .limit(30)
     ).all()
 
@@ -46,8 +46,10 @@ def mark_as_read(
     db: Session = Depends(get_db),
 ):
     notif = db.scalar(
-        select(Notification).where(Notification.id == notif_id),
-        Notification.user_id == user.id,
+        select(Notification).where(
+            Notification.id == notif_id,
+            Notification.user_id == user.id,
+        )
     )
 
     if notif:
@@ -57,7 +59,7 @@ def mark_as_read(
         return {"status": "ok"}
 
 
-@router.patch("mark_all_read/")
+@router.patch("/mark_all_read")
 def mark_all_read(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),

@@ -45,7 +45,7 @@ export function usePushNotifications(isAuthenticated: boolean, role?: string) {
             const projectId = Constants.expoConfig?.extra?.eas?.projectId;
             const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
 
-            await apiClient.post("/notifications/register-token", {
+            await apiClient.post("/notifications/register_push_token", {
                 expo_push_token: tokenData.data,
             });
         }
@@ -56,11 +56,12 @@ export function usePushNotifications(isAuthenticated: boolean, role?: string) {
         const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
             const data = response.notification.request.content.data as { request_id?: number };
             if (data?.request_id) {
-                if (role === "technician") {
+                router.push(`/(resident)/requests/${data.request_id}`);
+                /* if (role === "technician") {
                     router.push(`/(technician)/jobs/${data.request_id}`);
                 } else {
                     router.push(`/(resident)/requests/${data.request_id}`);
-                }
+                } */
             }
         });
 

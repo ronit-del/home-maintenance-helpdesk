@@ -4,9 +4,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { CompleteAndBillModal } from "@/components/CompleteAndBillModal";
 import { Button, ErrorText, Field, cardShadow, colors, radius } from "@/components/ui";
-import { formatAddress, formatCurrency, type MaintenanceRequest } from "@/lib/types";
+import {
+    formatAddress,
+    formatCurrency,
+    type CompleteAndBillPayload,
+    type MaintenanceRequest,
+} from "@/lib/types";
 import { errorMessage } from "@/services";
 import { apiClient } from "@/services/api";
 
@@ -18,27 +23,30 @@ export default function TechnicianRequestsScreen() {
     const [declineJobId, setDeclineJobId] = useState<number | null>(null);
     const [declineReason, setDeclineReason] = useState("");
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const [billingJob, setBillingJob] = useState<MaintenanceRequest | null>(null);
 
+    // Pure WebSocket + smart cache: no refetchInterval polling
     const { data: jobs = [], isLoading } = useQuery({
         queryKey: ["technician-jobs"],
         queryFn: async () => {
             const { data } = await apiClient.get<MaintenanceRequest[]>("/requests");
             return data;
         },
-        refetchInterval: 15000,
     });
 
-    const invalidateAll = () => {
-        queryClient.invalidateQueries({ queryKey: ["technician-jobs"] });
+    const patchJobInCache = (updated: MaintenanceRequest) => {
+        queryClient.setQueryData<MaintenanceRequest[]>(["technician-jobs"], (old = []) =>
+            old.map((r) => (r.id === updated.id ? updated : r)),
+        );
         queryClient.invalidateQueries({ queryKey: ["requests"] });
         queryClient.invalidateQueries({ queryKey: ["notifications"] });
     };
 
     const acceptMutation = useMutation({
-        mutationFn: (id: number) => apiClient.post(`/requests/${id}/accept`),
-        onSuccess: () => {
+        mutationFn: (id: number) => apiClient.post<MaintenanceRequest>(`/requests/${id}/accept`),
+        onSuccess: (res) => {
             setErrorMsg(null);
-            invalidateAll();
+            patchJobInCache(res.data);
         },
         onError: (err) => setErrorMsg(errorMessage(err)),
     });
@@ -50,25 +58,45 @@ export default function TechnicianRequestsScreen() {
             setErrorMsg(null);
             setDeclineJobId(null);
             setDeclineReason("");
-            invalidateAll();
+            queryClient.invalidateQueries({ queryKey: ["technician-jobs"] });
+            queryClient.invalidateQueries({ queryKey: ["requests"] });
+            queryClient.invalidateQueries({ queryKey: ["notifications"] });
         },
         onError: (err) => setErrorMsg(errorMessage(err)),
     });
 
     const statusMutation = useMutation({
         mutationFn: ({ id, status }: { id: number; status: "in_progress" | "resolved" }) =>
-            apiClient.patch(`/requests/${id}/status`, { status }),
-        onSuccess: () => {
+            apiClient.patch<MaintenanceRequest>(`/requests/${id}/status`, { status }),
+        onSuccess: (res) => {
             setErrorMsg(null);
-            invalidateAll();
+            patchJobInCache(res.data);
+        },
+        onError: (err) => setErrorMsg(errorMessage(err)),
+    });
+
+    const completeAndBillMutation = useMutation({
+        mutationFn: ({ id, payload }: { id: number; payload: CompleteAndBillPayload }) =>
+            apiClient.post<MaintenanceRequest>(`/requests/${id}/complete-and-bill`, payload),
+        onSuccess: (response) => {
+            setErrorMsg(null);
+            setBillingJob(null);
+            patchJobInCache(response.data);
         },
         onError: (err) => setErrorMsg(errorMessage(err)),
     });
 
     const filteredJobs = jobs.filter((job) => {
-        if (tab === "pending") return job.status === "assigned" && !job.accepted_at;
-        if (tab === "active")
-            return (job.status === "assigned" && Boolean(job.accepted_at)) || job.status === "in_progress";
+        if (tab === "pending") {
+            return (job.status === "assigned" || job.status === "reopened") && !job.accepted_at;
+        }
+        if (tab === "active") {
+            return (
+                ((job.status === "assigned" || job.status === "reopened") &&
+                    Boolean(job.accepted_at)) ||
+                job.status === "in_progress"
+            );
+        }
         if (tab === "done") return job.status === "resolved" || job.status === "closed";
         return true;
     });
@@ -131,9 +159,13 @@ export default function TechnicianRequestsScreen() {
                         </View>
                     ) : (
                         filteredJobs.map((job) => {
-                            const needsDecision = job.status === "assigned" && !job.accepted_at;
-                            const canStart = job.status === "assigned" && Boolean(job.accepted_at);
-                            const canResolve = job.status === "in_progress";
+                            const needsDecision =
+                                (job.status === "assigned" || job.status === "reopened") &&
+                                !job.accepted_at;
+                            const canStart =
+                                (job.status === "assigned" || job.status === "reopened") &&
+                                Boolean(job.accepted_at);
+                            const isReopened = job.status === "reopened";
 
                             return (
                                 <View key={job.id} style={styles.card}>
@@ -141,14 +173,36 @@ export default function TechnicianRequestsScreen() {
                                         <Text style={styles.cardTitle}>
                                             #{job.id} · {job.title}
                                         </Text>
-                                        <View style={styles.statusBadge}>
-                                            <Text style={styles.statusText}>
-                                                {needsDecision ? "NEW OFFER" : job.status.replace("_", " ").toUpperCase()}
+                                        <View
+                                            style={[
+                                                styles.statusBadge,
+                                                isReopened && { backgroundColor: "#FEF3C7" },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.statusText,
+                                                    isReopened && { color: "#B45309" },
+                                                ]}
+                                            >
+                                                {isReopened
+                                                    ? "WARRANTY REOPEN"
+                                                    : needsDecision
+                                                        ? "NEW OFFER"
+                                                        : job.status.replace("_", " ").toUpperCase()}
                                             </Text>
                                         </View>
                                     </View>
 
                                     <Text style={styles.cardDesc}>{job.description}</Text>
+
+                                    {isReopened && job.reopen_reason && (
+                                        <View style={styles.reopenBox}>
+                                            <Text style={styles.reopenText}>
+                                                Warranty Note: {job.reopen_reason}
+                                            </Text>
+                                        </View>
+                                    )}
 
                                     <View style={styles.metaRow}>
                                         <MaterialCommunityIcons name="map-marker" size={16} color={colors.primary} />
@@ -166,8 +220,45 @@ export default function TechnicianRequestsScreen() {
                                         <Text style={styles.priorityText}>
                                             Priority: {job.priority.toUpperCase()}
                                         </Text>
-                                        <Text style={styles.priceText}>{formatCurrency(job.estimated_total)}</Text>
+                                        <Text style={styles.priceText}>
+                                            {formatCurrency(
+                                                job.bill ? job.bill.final_total : job.estimated_total,
+                                            )}
+                                        </Text>
                                     </View>
+
+                                    {/* Invoice Status Badge for Closed Jobs */}
+                                    {job.status === "closed" && job.bill && (
+                                        <View style={styles.billSummaryRow}>
+                                            <Text style={styles.billSummaryLabel}>
+                                                Invoice #{job.bill.id}
+                                            </Text>
+                                            <View
+                                                style={[
+                                                    styles.payBadge,
+                                                    job.bill.payment_status === "paid"
+                                                        ? styles.payBadgePaid
+                                                        : styles.payBadgePending,
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={[
+                                                        styles.payBadgeText,
+                                                        {
+                                                            color:
+                                                                job.bill.payment_status === "paid"
+                                                                    ? colors.primary
+                                                                    : "#B45309",
+                                                        },
+                                                    ]}
+                                                >
+                                                    {job.bill.payment_status === "paid"
+                                                        ? `PAID (${(job.bill.payment_method || "online").replace(/_/g, " ").toUpperCase()})`
+                                                        : `DUE: ${formatCurrency(job.bill.balance_due)}`}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                    )}
 
                                     {/* Accept / Decline Buttons */}
                                     {needsDecision && (
@@ -201,11 +292,13 @@ export default function TechnicianRequestsScreen() {
                                         />
                                     )}
 
-                                    {canResolve && (
+                                    {job.status === "in_progress" && (
                                         <Button
-                                            label="Mark as Resolved"
-                                            onPress={() => statusMutation.mutate({ id: job.id, status: "resolved" })}
-                                            loading={statusMutation.isPending}
+                                            label="Complete & Generate Bill"
+                                            onPress={() => {
+                                                completeAndBillMutation.reset();
+                                                setBillingJob(job);
+                                            }}
                                         />
                                     )}
                                 </View>
@@ -226,7 +319,7 @@ export default function TechnicianRequestsScreen() {
                     <View style={styles.modalCard}>
                         <Text style={styles.modalTitle}>Decline Request #{declineJobId}</Text>
                         <Text style={{ fontSize: 13, color: colors.muted }}>
-                            Please provide a reason so the manager can reassign another technician.
+                            Please provide a reason so the system can reassign another technician.
                         </Text>
 
                         <Field
@@ -262,6 +355,24 @@ export default function TechnicianRequestsScreen() {
                     </View>
                 </View>
             </Modal>
+
+            {/* Complete & Generate Bill Modal */}
+            <CompleteAndBillModal
+                visible={billingJob !== null}
+                job={billingJob}
+                loading={completeAndBillMutation.isPending}
+                error={
+                    completeAndBillMutation.error
+                        ? errorMessage(completeAndBillMutation.error)
+                        : null
+                }
+                onClose={() => setBillingJob(null)}
+                onSubmit={(payload) => {
+                    if (billingJob) {
+                        completeAndBillMutation.mutate({ id: billingJob.id, payload });
+                    }
+                }}
+            />
         </View>
     );
 }
@@ -319,6 +430,14 @@ const styles = StyleSheet.create({
     },
     statusText: { fontSize: 11, fontWeight: "700", color: colors.primary },
     cardDesc: { fontSize: 13, color: colors.muted, lineHeight: 19 },
+    reopenBox: {
+        backgroundColor: "#FFFBEB",
+        padding: 10,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: "#FDE68A",
+    },
+    reopenText: { fontSize: 12, fontWeight: "600", color: "#92400E" },
     metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     metaText: { flex: 1, fontSize: 13, color: colors.text },
     priceRow: {
@@ -331,6 +450,20 @@ const styles = StyleSheet.create({
     },
     priorityText: { fontSize: 12, fontWeight: "700", color: colors.muted },
     priceText: { fontSize: 16, fontWeight: "800", color: colors.primary },
+    billSummaryRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        backgroundColor: colors.background,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 10,
+    },
+    billSummaryLabel: { fontSize: 12, fontWeight: "700", color: colors.text },
+    payBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
+    payBadgePaid: { backgroundColor: colors.soft },
+    payBadgePending: { backgroundColor: "#FEF3C7" },
+    payBadgeText: { fontSize: 11, fontWeight: "800" },
     actionRow: { flexDirection: "row", gap: 10, marginTop: 4 },
     declineBtn: {
         flex: 1,

@@ -1,5 +1,13 @@
 from app.schemas.address import AddressCreate, AddressRead
 
+
+from app.schemas.bill import (
+    BillPayOnline,
+    BillRead,
+    CompleteAndBillCreate,
+    ExtraChargeItem,
+)
+
 from app.schemas.maintenance_request import (
     RequestAssign,
     RequestCreate,
@@ -36,6 +44,10 @@ __all__ = [
     "AddressCreate",
     "AddressRead",
     "AddonUpdate",
+    "BillPayOnline",
+    "BillRead",
+    "CompleteAndBillCreate",
+    "ExtraChargeItem",
     "CategoryCreate",
     "CategoryRead",
     "CategorySummary",

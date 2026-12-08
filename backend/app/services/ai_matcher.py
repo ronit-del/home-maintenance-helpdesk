@@ -30,8 +30,11 @@ class AIMatchResult(BaseModel):
     ranked_candidates: list[CandidateScore]
 
 
-def _gather_nearby_candidates(db: Session, req: MaintenanceRequest) -> list[dict]:
+def _gather_nearby_candidates(
+    db: Session, req: MaintenanceRequest, exclude_tech_ids: list[int] | None = None
+) -> list[dict]:
     req_addr = req.address
+    excluded = set(exclude_tech_ids or [])
 
     # Fetch active technicians in the same city (via either user.address_id or address.user_id)
     stmt = (
@@ -46,6 +49,10 @@ def _gather_nearby_candidates(db: Session, req: MaintenanceRequest) -> list[dict
             func.lower(func.trim(Address.city)) == req_addr.city.strip().lower(),
         )
     )
+
+    if excluded:
+        stmt = stmt.where(User.id.notin_(excluded))
+
     rows = db.execute(stmt).all()
 
     seen_tech_ids: set[int] = set()

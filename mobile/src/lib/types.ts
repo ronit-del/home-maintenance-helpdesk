@@ -1,5 +1,7 @@
 export type Role = "resident" | "technician" | "manager";
 export type PricingType = "fixed" | "hourly" | "per_room" | "per_sqft";
+export type PaymentStatus = "pending" | "paid";
+export type PaymentMethod = "online" | "cash_on_site" | "upi_on_site";
 
 export type Status =
     | "open"
@@ -7,6 +9,7 @@ export type Status =
     | "in_progress"
     | "resolved"
     | "closed"
+    | "reopened"
     | "cancelled";
 
 export interface AddressInput {
@@ -103,7 +106,42 @@ export interface MaintenanceRequest {
     scheduled_slot?: string | null;
     payment_method?: string | null;
     payment_status?: string;
+    advance_paid?: string | number;
+    started_at?: string | null;
+    closed_at?: string | null;
+    reopen_reason?: string | null;
+    bill?: Bill | null;
     created_at: string;
+}
+
+export interface ExtraChargeItem {
+    name: string;
+    amount: number;
+}
+
+export interface Bill {
+    id: number;
+    request_id: number;
+    resident_id: number;
+    technician_id: number;
+    base_amount: string | number;
+    extra_items: ExtraChargeItem[];
+    extra_total: string | number;
+    final_total: string | number;
+    already_paid: string | number;
+    balance_due: string | number;
+    work_notes: string | null;
+    payment_status: PaymentStatus;
+    payment_method: PaymentMethod | null;
+    paid_at: string | null;
+    created_at: string;
+}
+
+export interface CompleteAndBillPayload {
+    extra_items: ExtraChargeItem[];
+    work_notes?: string | null;
+    collected_on_site: boolean;
+    payment_method?: PaymentMethod | null;
 }
 
 export function formatAddress(a?: Partial<Address> | null): string {

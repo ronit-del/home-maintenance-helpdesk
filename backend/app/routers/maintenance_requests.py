@@ -7,6 +7,8 @@ from app.core.dependencies import get_current_user, require_roles
 from app.models import *
 from app.schemas import *
 from decimal import Decimal
+from app.schemas.bill import CompleteAndBillCreate
+from app.schemas.maintenance_request import RequestReopen
 from app.services import *
 
 router = APIRouter(prefix="/requests", tags=["maintenance requests"])
@@ -18,6 +20,7 @@ TRANSITIONS = {
     (S.OPEN, S.CANCELLED): {"creator", "manager"},
     (S.ASSIGNED, S.IN_PROGRESS): {"assignee"},
     (S.ASSIGNED, S.CANCELLED): {"manager"},
+    (S.REOPENED, S.IN_PROGRESS): {"assignee"},
     (S.IN_PROGRESS, S.RESOLVED): {"assignee"},
     (S.IN_PROGRESS, S.CANCELLED): {"manager"},
     (S.RESOLVED, S.CLOSED): {"creator", "manager"},
@@ -146,36 +149,30 @@ async def create_request(
         item.status = S.ASSIGNED
 
     saved_item = save(db, item)
+    req_payload = RequestRead.model_validate(saved_item).model_dump(mode="json")
 
     # Notify Assigned Technician
     if saved_item.assigned_to_id:
         tech = db.get(User, saved_item.assigned_to_id)
         if tech:
-            notify_user_live(
+            await notify_user_live(
                 db=db,
                 user=tech,
                 title="New Job Assigned!",
                 body=f"{saved_item.category.name} in {saved_item.address.area_locality}. Tap to accept or decline.",
                 notif_type="job_assigned",
                 request_id=saved_item.id,
+                request_payload=req_payload,
             )
 
-    # Notify Web Managers
-    notify_all_managers_live(
+    # Notify Web Managers (already broadcasts over ws_manager internally)
+    await notify_all_managers_live(
         db=db,
         title="New Service Request",
         body=f"#{saved_item.id} ({saved_item.category.name}) created by {user.name}.",
         notif_type="request_created",
         request_id=saved_item.id,
-    )
-
-    await ws_manager.broadcast_to_managers(
-        {
-            "event": "new_request",
-            "request_id": saved_item.id,
-            "title": "New Service Request",
-            "body": f"#{saved_item.id} {saved_item.title}",
-        }
+        request_payload=req_payload,
     )
 
     return saved_item
@@ -258,7 +255,7 @@ def update_priority(
 
 
 @router.patch("/{request_id}/status", response_model=RequestRead)
-def update_status(
+async def update_status(
     request_id: int,
     data: RequestStatusUpdate,
     user: User = Depends(get_current_user),
@@ -285,19 +282,47 @@ def update_status(
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
     if (
-        item.status == S.ASSIGNED
+        item.status in {S.ASSIGNED, S.REOPENED}
         and data.status == S.IN_PROGRESS
         and item.accepted_at is None
     ):
         raise HTTPException(status_code=409, detail="Accept the job first")
 
+    if data.status == S.IN_PROGRESS and item.started_at is None:
+        item.started_at = datetime.now(timezone.utc)
+
     item.status = data.status
-    return save(db, item)
+    saved_item = save(db, item)
+    req_payload = RequestRead.model_validate(saved_item).model_dump(mode="json")
+
+    if data.status == S.IN_PROGRESS:
+        customer = db.get(User, saved_item.created_by_id)
+        if customer:
+            await notify_user_live(
+                db=db,
+                user=customer,
+                title="Technician Started Work",
+                body=f"{user.name} has started working on your {saved_item.category.name} request.",
+                notif_type="job_started",
+                request_id=saved_item.id,
+                request_payload=req_payload,
+            )
+
+        await notify_all_managers_live(
+            db=db,
+            title="Job In Progress",
+            body=f"{user.name} started Request #{saved_item.id}.",
+            notif_type="job_started",
+            request_id=saved_item.id,
+            request_payload=req_payload,
+        )
+
+    return saved_item
 
 
 def get_assigned_job(db: Session, request_id: int, user: User) -> MaintenanceRequest:
     item = get_request_or_404(db, request_id, user, lock=True)
-    if item.assigned_to_id != user.id or item.status != S.ASSIGNED:
+    if item.assigned_to_id != user.id or item.status not in {S.ASSIGNED, S.REOPENED}:
         raise HTTPException(status_code=409, detail="This job can't be changed now")
     return item
 
@@ -314,34 +339,29 @@ async def accept_job(
 
     item.accepted_at = datetime.now(timezone.utc)
     saved_item = save(db, item)
+    req_payload = RequestRead.model_validate(saved_item).model_dump(mode="json")
 
-    # 1. Notify the Customer (DB + Expo Push)
+    # 1. Notify the Customer (DB + Live WS + Expo Push)
     customer = db.get(User, saved_item.created_by_id)
     if customer:
-        notify_user_live(
+        await notify_user_live(
             db=db,
             user=customer,
             title="Technician Accepted Your Booking!",
             body=f"{user.name} has accepted your {saved_item.category.name} request.",
             notif_type="job_accepted",
             request_id=saved_item.id,
+            request_payload=req_payload,
         )
 
     # 2. Notify Web Managers (DB + Live WebSocket Alert)
-    notify_all_managers_live(
+    await notify_all_managers_live(
         db=db,
         title="Job Accepted",
         body=f"Technician {user.name} accepted Request #{saved_item.id}.",
         notif_type="job_accepted",
         request_id=saved_item.id,
-    )
-    await ws_manager.broadcast_to_managers(
-        {
-            "event": "job_accepted",
-            "request_id": saved_item.id,
-            "title": "Job Accepted",
-            "body": f"{user.name} accepted Request #{saved_item.id}",
-        }
+        request_payload=req_payload,
     )
 
     return saved_item
@@ -354,45 +374,201 @@ async def decline_job(
     user: User = Depends(require_roles(UserRole.TECHNICIAN)),
     db: Session = Depends(get_db),
 ):
-    print(user.id, "item", request_id)
     item = get_assigned_job(db, request_id, user)
-    print(user.id, "item", item.accepted_at)
     if item.accepted_at is not None:
         raise HTTPException(status_code=409, detail="Accepted jobs can't be declined")
 
-    item.assigned_to_id = None
-    item.status = S.OPEN
+    # Record this technician so they aren't re-assigned the same ticket
+    declined_list = list(item.declined_by_ids or [])
+    if user.id not in declined_list:
+        declined_list.append(user.id)
+    item.declined_by_ids = declined_list
     item.decline_reason = data.reason
-    saved_item = save(db, item)
 
-    # 1. Notify the Customer (DB + Expo Push)
-    customer = db.get(User, saved_item.created_by_id)
-    if customer:
-        notify_user_live(
-            db=db,
-            user=customer,
-            title="Reassigning Your Technician",
-            body=f"We are assigning another specialist for your {saved_item.category.name} request.",
-            notif_type="job_declined",
-            request_id=saved_item.id,
-        )
-
-    # 2. Alert Web Managers Immediately (DB + Live WebSocket Alert)
-    notify_all_managers_live(
-        db=db,
-        title="Technician Declined Request!",
-        body=f"{user.name} declined #{saved_item.id}. Reason: {data.reason}",
-        notif_type="job_declined",
-        request_id=saved_item.id,
+    # Attempt AI auto-reassignment to the next closest available technician
+    ai_match = recommend_technician_for_request(
+        db, item, exclude_tech_ids=declined_list
     )
 
-    await ws_manager.broadcast_to_managers(
-        {
-            "event": "job_declined",
-            "request_id": saved_item.id,
-            "title": "Technician Declined!",
-            "body": f"{user.name} declined #{saved_item.id}: {data.reason}",
-        }
+    if ai_match.recommended_technician_id is not None:
+        item.assigned_to_id = ai_match.recommended_technician_id
+        item.status = S.ASSIGNED
+        saved_item = save(db, item)
+        req_payload = RequestRead.model_validate(saved_item).model_dump(mode="json")
+
+        new_tech = db.get(User, saved_item.assigned_to_id)
+        if new_tech:
+            await notify_user_live(
+                db=db,
+                user=new_tech,
+                title="New Job Assigned!",
+                body=f"{saved_item.category.name} in {saved_item.address.area_locality}.",
+                notif_type="job_assigned",
+                request_id=saved_item.id,
+                request_payload=req_payload,
+            )
+
+        await notify_all_managers_live(
+            db=db,
+            title="Technician Declined — Auto-Reassigned",
+            body=f"{user.name} declined #{saved_item.id} ({data.reason}). Reassigned to {new_tech.name if new_tech else 'next tech'}.",
+            notif_type="job_reassigned",
+            request_id=saved_item.id,
+            request_payload=req_payload,
+        )
+    else:
+        item.assigned_to_id = None
+        item.status = S.OPEN
+        saved_item = save(db, item)
+        req_payload = RequestRead.model_validate(saved_item).model_dump(mode="json")
+
+        await notify_all_managers_live(
+            db=db,
+            title="Action Required: Technician Declined!",
+            body=f"{user.name} declined #{saved_item.id} ({data.reason}). No other technician available in {saved_item.address.city}.",
+            notif_type="job_declined",
+            request_id=saved_item.id,
+            request_payload=req_payload,
+        )
+
+    return saved_item
+
+
+@router.post("/{request_id}/complete-and-bill", response_model=RequestRead)
+async def complete_and_bill_job(
+    request_id: int,
+    data: CompleteAndBillCreate,
+    user: User = Depends(require_roles(UserRole.TECHNICIAN)),
+    db: Session = Depends(get_db),
+):
+    item = get_request_or_404(db, request_id, user, lock=True)
+    if item.assigned_to_id != user.id:
+        raise HTTPException(status_code=403, detail="Not assigned to this job")
+    if item.status != S.IN_PROGRESS:
+        raise HTTPException(
+            status_code=409, detail="Job must be in_progress to close and bill"
+        )
+    if item.bill is not None:
+        raise HTTPException(
+            status_code=409, detail="Bill has already been generated for this request"
+        )
+
+    extra_snapshots = [
+        {"name": e.name, "amount": float(e.amount)} for e in data.extra_items
+    ]
+    extra_total = sum(
+        (Decimal(str(e.amount)) for e in data.extra_items), Decimal("0.00")
+    )
+    base_amount = Decimal(item.estimated_total)
+    final_total = base_amount + extra_total
+    already_paid = Decimal(item.advance_paid or "0.00")
+    balance_due = max(Decimal("0.00"), final_total - already_paid)
+
+    is_paid = balance_due == Decimal("0.00") or data.collected_on_site
+    pay_method = (
+        PaymentMethod.ONLINE
+        if balance_due == Decimal("0.00")
+        else (data.payment_method if data.collected_on_site else None)
+    )
+
+    bill = Bill(
+        request_id=item.id,
+        resident_id=item.created_by_id,
+        technician_id=user.id,
+        base_amount=base_amount,
+        extra_items=extra_snapshots,
+        extra_total=extra_total,
+        final_total=final_total,
+        already_paid=already_paid,
+        balance_due=balance_due,
+        work_notes=data.work_notes,
+        payment_status=PaymentStatus.PAID if is_paid else PaymentStatus.PENDING,
+        payment_method=pay_method,
+        paid_at=datetime.now(timezone.utc) if is_paid else None,
+    )
+    db.add(bill)
+
+    item.status = S.CLOSED
+    item.closed_at = datetime.now(timezone.utc)
+    saved_item = save(db, item)
+    req_payload = RequestRead.model_validate(saved_item).model_dump(mode="json")
+
+    customer = db.get(User, saved_item.created_by_id)
+    if customer:
+        msg_body = (
+            f"Your {saved_item.category.name} service is closed. Balance due: ₹{balance_due:.2f}."
+            if balance_due > 0 and not is_paid
+            else f"Your {saved_item.category.name} service is completed and settled."
+        )
+        await notify_user_live(
+            db=db,
+            user=customer,
+            title="Job Completed & Invoice Ready",
+            body=msg_body,
+            notif_type="job_closed",
+            request_id=saved_item.id,
+            request_payload=req_payload,
+        )
+
+    await notify_all_managers_live(
+        db=db,
+        title="Job Closed & Billed",
+        body=f"{user.name} closed #{saved_item.id}. Final bill: ₹{final_total:.2f}.",
+        notif_type="job_closed",
+        request_id=saved_item.id,
+        request_payload=req_payload,
+    )
+
+    return saved_item
+
+
+@router.post("/{request_id}/reopen", response_model=RequestRead)
+async def reopen_closed_request(
+    request_id: int,
+    data: RequestReopen,
+    user: User = Depends(require_roles(UserRole.RESIDENT)),
+    db: Session = Depends(get_db),
+):
+    item = get_request_or_404(db, request_id, user, lock=True)
+    if item.status != S.CLOSED:
+        raise HTTPException(
+            status_code=409, detail="Only closed requests can be reopened"
+        )
+
+    if item.closed_at:
+        days_since_close = (datetime.now(timezone.utc) - item.closed_at).days
+        if days_since_close > 7:
+            raise HTTPException(
+                status_code=400,
+                detail="7-day warranty window has expired. Please create a new service request.",
+            )
+
+    item.status = S.REOPENED
+    item.reopen_reason = data.reason
+    item.accepted_at = None
+    saved_item = save(db, item)
+    req_payload = RequestRead.model_validate(saved_item).model_dump(mode="json")
+
+    if saved_item.assigned_to_id:
+        tech = db.get(User, saved_item.assigned_to_id)
+        if tech:
+            await notify_user_live(
+                db=db,
+                user=tech,
+                title="Warranty Reopen Alert!",
+                body=f"Resident reopened #{saved_item.id}: {data.reason}",
+                notif_type="job_reopened",
+                request_id=saved_item.id,
+                request_payload=req_payload,
+            )
+
+    await notify_all_managers_live(
+        db=db,
+        title="Closed Request Reopened",
+        body=f"Resident reopened #{saved_item.id}: {data.reason}",
+        notif_type="job_reopened",
+        request_id=saved_item.id,
+        request_payload=req_payload,
     )
 
     return saved_item

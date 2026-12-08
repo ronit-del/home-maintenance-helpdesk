@@ -6,17 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { cardShadow, colors, radius } from "@/components/ui";
-import { apiClient } from "@/services/api";
-
-interface NotificationItem {
-    id: number;
-    request_id: number | null;
-    title: string;
-    body: string;
-    type: string;
-    is_read: boolean;
-    created_at: string;
-}
+import { notificationService, type NotificationItem } from "@/services/notificationService";
 
 export default function TechnicianNotificationsScreen() {
     const router = useRouter();
@@ -24,19 +14,16 @@ export default function TechnicianNotificationsScreen() {
 
     const { data: notifications = [], isLoading } = useQuery({
         queryKey: ["notifications"],
-        queryFn: async () => {
-            const { data } = await apiClient.get<NotificationItem[]>("/notifications");
-            return data;
-        },
+        queryFn: () => notificationService.list(),
     });
 
     const markRead = useMutation({
-        mutationFn: (id: number) => apiClient.patch(`/notifications/${id}/read`),
+        mutationFn: (id: number) => notificationService.markRead(id),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
     });
 
     const markAllRead = useMutation({
-        mutationFn: () => apiClient.patch("/notifications/read-all"),
+        mutationFn: () => notificationService.markAllRead(),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
     });
 

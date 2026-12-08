@@ -17,14 +17,16 @@ export interface CreateRequestPayload {
     payment_status?: string;
 }
 
+const REQUEST_API = "/requests";
+
 export const requestService = {
     async list(): Promise<MaintenanceRequest[]> {
-        const { data } = await apiClient.get<MaintenanceRequest[]>("/requests");
+        const { data } = await apiClient.get<MaintenanceRequest[]>(REQUEST_API);
         return data;
     },
 
     async getById(id: string | number): Promise<MaintenanceRequest> {
-        const { data } = await apiClient.get<MaintenanceRequest>(`/requests/${id}`);
+        const { data } = await apiClient.get<MaintenanceRequest>(`${REQUEST_API}/${id}`);
         return data;
     },
 
@@ -34,17 +36,17 @@ export const requestService = {
     },
 
     async updateStatus(id: string | number, status: Status): Promise<MaintenanceRequest> {
-        const { data } = await apiClient.patch<MaintenanceRequest>(`/requests/${id}/status`, { status });
+        const { data } = await apiClient.patch<MaintenanceRequest>(`${REQUEST_API}/${id}/status`, { status });
         return data;
     },
 
     async acceptJob(id: string | number): Promise<MaintenanceRequest> {
-        const { data } = await apiClient.post<MaintenanceRequest>(`/requests/${id}/accept`);
+        const { data } = await apiClient.post<MaintenanceRequest>(`${REQUEST_API}/${id}/accept`);
         return data;
     },
 
     async declineJob(id: string | number, reason: string): Promise<MaintenanceRequest> {
-        const { data } = await apiClient.post<MaintenanceRequest>(`/requests/${id}/decline`, { reason });
+        const { data } = await apiClient.post<MaintenanceRequest>(`${REQUEST_API}/${id}/decline`, { reason });
         return data;
     },
 };

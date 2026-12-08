@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.models import RequestPriority, RequestStatus
 from app.schemas.address import AddressCreate, AddressRead
+from app.schemas.bill import BillRead
 from app.schemas.service_catalog import CategorySummary, SubcategoryRead
 
 
@@ -13,6 +14,10 @@ class SelectedAddonSnapshot(BaseModel):
     id: int
     name: str
     price: Decimal
+
+
+class RequestReopen(BaseModel):
+    reason: str = Field(min_length=5, max_length=1000)
 
 
 class RequestCreate(BaseModel):
@@ -82,6 +87,10 @@ class RequestRead(BaseModel):
     contact_phone: str | None
     address_id: int
     address: AddressRead
+    bill: BillRead | None = (None,)
+    tarted_at: datetime | None = None
+    closed_at: datetime | None = None
+    advance_paid: Decimal
     scheduled_date: str | None = None
     scheduled_slot: str | None = None
     payment_method: str | None = None

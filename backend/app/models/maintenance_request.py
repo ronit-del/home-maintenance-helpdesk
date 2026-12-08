@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 from app.models.address import Address
 from app.models.service_catalog import Category, Subcategory
+from app.models.user import User
 
 
 class RequestPriority(str, Enum):
@@ -33,6 +34,7 @@ class RequestStatus(str, Enum):
     IN_PROGRESS = "in_progress"
     RESOLVED = "resolved"
     CLOSED = "closed"
+    REOPENED = "reopened"
     CANCELLED = "cancelled"
 
 
@@ -51,15 +53,18 @@ class MaintenanceRequest(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(150))
     description: Mapped[str] = mapped_column(Text)
-
-    # Dynamic Category, Subcategory & Pricing Snapshot
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), index=True)
     subcategory_id: Mapped[int | None] = mapped_column(
         ForeignKey("subcategories.id"), index=True
     )
     quantity: Mapped[int] = mapped_column(Integer, default=1)
     selected_addons: Mapped[list[dict]] = mapped_column(JSON, default=list)
-    estimated_total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
+    estimated_total: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), default=Decimal("0.00")
+    )
+    advance_paid: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), default=Decimal("0.00"), server_default="0.00"
+    )
 
     priority: Mapped[RequestPriority] = mapped_column(
         enum_column(RequestPriority), default=RequestPriority.MEDIUM
@@ -67,18 +72,28 @@ class MaintenanceRequest(Base):
     status: Mapped[RequestStatus] = mapped_column(
         enum_column(RequestStatus), default=RequestStatus.OPEN, index=True
     )
-    contact_phone: Mapped[str | None] = mapped_column(String(20))
+
+    contact_phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     address_id: Mapped[int] = mapped_column(ForeignKey("addresses.id"), index=True)
     created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     assigned_to_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id"), index=True
     )
-    scheduled_date: Mapped[str | None] = mapped_column(String(20))  # e.g. "2026-12-06"
-    scheduled_slot: Mapped[str | None] = mapped_column(String(30))  # e.g. "10:00 AM"
-    payment_method: Mapped[str | None] = mapped_column(String(50))  # e.g. "UPI", "Card"
-    payment_status: Mapped[str] = mapped_column(String(20), default="paid")
-    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    decline_reason: Mapped[str | None] = mapped_column(String(300))
+
+    accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    decline_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    declined_by_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
+    reopen_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -86,6 +101,15 @@ class MaintenanceRequest(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    address: Mapped[Address] = relationship(lazy="selectin")
     category: Mapped[Category] = relationship(lazy="selectin")
     subcategory: Mapped[Subcategory | None] = relationship(lazy="selectin")
+    address: Mapped[Address] = relationship(lazy="selectin")
+    assigned_to: Mapped[User | None] = relationship(
+        foreign_keys=[assigned_to_id], lazy="selectin"
+    )
+    bill = relationship(
+        "Bill",
+        back_populates="request",
+        uselist=False,
+        lazy="selectin",
+    )
