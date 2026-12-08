@@ -21,7 +21,7 @@ export default function Login() {
         setLoading(true);
         try {
             await login(email.trim(), password);
-            router.replace("/");
+            router.replace("/(technician)/(tabs)/home");
         } catch (err) {
             setError(errorMessage(err));
         } finally {
