@@ -151,7 +151,7 @@ async def create_request(
     if saved_item.assigned_to_id:
         tech = db.get(User, saved_item.assigned_to_id)
         if tech:
-            notify_user(
+            notify_user_live(
                 db=db,
                 user=tech,
                 title="New Job Assigned!",
@@ -161,7 +161,7 @@ async def create_request(
             )
 
     # Notify Web Managers
-    notify_all_managers(
+    notify_all_managers_live(
         db=db,
         title="New Service Request",
         body=f"#{saved_item.id} ({saved_item.category.name}) created by {user.name}.",
@@ -169,7 +169,7 @@ async def create_request(
         request_id=saved_item.id,
     )
 
-    await ws_manager.broadcast_to_manager(
+    await ws_manager.broadcast_to_managers(
         {
             "event": "new_request",
             "request_id": saved_item.id,
@@ -318,7 +318,7 @@ async def accept_job(
     # 1. Notify the Customer (DB + Expo Push)
     customer = db.get(User, saved_item.created_by_id)
     if customer:
-        notify_user(
+        notify_user_live(
             db=db,
             user=customer,
             title="Technician Accepted Your Booking!",
@@ -328,14 +328,14 @@ async def accept_job(
         )
 
     # 2. Notify Web Managers (DB + Live WebSocket Alert)
-    notify_all_managers(
+    notify_all_managers_live(
         db=db,
         title="Job Accepted",
         body=f"Technician {user.name} accepted Request #{saved_item.id}.",
         notif_type="job_accepted",
         request_id=saved_item.id,
     )
-    await ws_manager.broadcast_to_manager(
+    await ws_manager.broadcast_to_managers(
         {
             "event": "job_accepted",
             "request_id": saved_item.id,
@@ -368,7 +368,7 @@ async def decline_job(
     # 1. Notify the Customer (DB + Expo Push)
     customer = db.get(User, saved_item.created_by_id)
     if customer:
-        notify_user(
+        notify_user_live(
             db=db,
             user=customer,
             title="Reassigning Your Technician",
@@ -378,14 +378,15 @@ async def decline_job(
         )
 
     # 2. Alert Web Managers Immediately (DB + Live WebSocket Alert)
-    notify_all_managers(
+    notify_all_managers_live(
         db=db,
         title="Technician Declined Request!",
         body=f"{user.name} declined #{saved_item.id}. Reason: {data.reason}",
         notif_type="job_declined",
         request_id=saved_item.id,
     )
-    await ws_manager.broadcast_to_manager(
+
+    await ws_manager.broadcast_to_managers(
         {
             "event": "job_declined",
             "request_id": saved_item.id,

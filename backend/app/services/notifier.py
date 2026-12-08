@@ -6,27 +6,47 @@ from sqlalchemy.orm import Session
 from app.models import Notification, User, UserRole
 
 
-class WebConnectionManager:
+class LiveConnectionManager:
     def __init__(self):
-        self.active_connections: list[WebSocket] = []
+        # Maps user_id -> list of active WebSockets (supports multiple tabs/devices)
+        self.user_connections: dict[int, list[WebSocket]] = {}
+        self.manager_connections: list[WebSocket] = []
 
-    async def connect(self, websocket: WebSocket):
+    async def connect_user(self, user_id: int, websocket: WebSocket):
         await websocket.accept()
-        self.active_connections.append(websocket)
+        self.user_connections.setdefault(user_id, []).append(websocket)
 
-    def disconnect(self, websocket: WebSocket):
-        if websocket in self.active_connections:
-            self.active_connections.remove(websocket)
+    def disconnect_user(self, user_id: int, websocket: WebSocket):
+        conns = self.user_connections.get(user_id, [])
+        if websocket in conns:
+            conns.remove(websocket)
+        if not conns and user_id in self.user_connections:
+            del self.user_connections[user_id]
 
-    async def broadcast_to_manager(self, payload: dict):
-        for connection in list(self.active_connections):
+    async def connect_manager(self, websocket: WebSocket):
+        await websocket.accept()
+        self.manager_connections.append(websocket)
+
+    def disconnect_manager(self, websocket: WebSocket):
+        if websocket in self.manager_connections:
+            self.manager_connections.remove(websocket)
+
+    async def send_to_user(self, user_id: int, payload: dict):
+        for ws in list(self.user_connections.get(user_id, [])):
             try:
-                await connection.send_json(payload)
+                await ws.send_json(payload)
             except Exception:
-                self.disconnect(connection)
+                self.disconnect_user(user_id, ws)
+
+    async def broadcast_to_managers(self, payload: dict):
+        for ws in list(self.manager_connections):
+            try:
+                await ws.send_json(payload)
+            except Exception:
+                self.disconnect_manager(ws)
 
 
-ws_manager = WebConnectionManager()
+ws_manager = LiveConnectionManager()
 
 
 def send_expo_push(token: str, title: str, body: str, data: dict | None = None):
@@ -40,7 +60,7 @@ def send_expo_push(token: str, title: str, body: str, data: dict | None = None):
                 "sound": "default",
                 "title": title,
                 "body": body,
-                data: data or {},
+                "data": data or {},
             },
             timeout=5.0,
         )
@@ -48,7 +68,7 @@ def send_expo_push(token: str, title: str, body: str, data: dict | None = None):
         print(f"[Expo Push Error] {exc}")
 
 
-def notify_user(
+async def notify_user_live(
     db: Session,
     user: User,
     title: str,
@@ -67,6 +87,19 @@ def notify_user(
     db.commit()
     db.refresh(notif)
 
+    # 1. Instant WebSocket push if user has app/browser open
+    await ws_manager.send_to_user(
+        user.id,
+        {
+            "event": notif_type,
+            "notification_id": notif.id,
+            "request_id": request_id,
+            "title": title,
+            "body": body,
+        },
+    )
+
+    # 2. Expo Mobile Push if user has a mobile device token
     if user.expo_push_token:
         send_expo_push(
             token=user.expo_push_token,
@@ -74,10 +107,10 @@ def notify_user(
             body=body,
             data={"request_id": request_id, "type": notif_type},
         )
-        return notif
+    return notif
 
 
-def notify_all_managers(
+async def notify_all_managers_live(
     db: Session,
     title: str,
     body: str,
@@ -86,4 +119,21 @@ def notify_all_managers(
 ):
     managers = db.scalars(select(User).where(User.role == UserRole.MANAGER)).all()
     for mgr in managers:
-        notify_user(db, mgr, title, body, notif_type, request_id)
+        notif = Notification(
+            user_id=mgr.id,
+            request_id=request_id,
+            title=title,
+            body=body,
+            type=notif_type,
+        )
+        db.add(notif)
+    db.commit()
+
+    await ws_manager.broadcast_to_managers(
+        {
+            "event": notif_type,
+            "request_id": request_id,
+            "title": title,
+            "body": body,
+        }
+    )

@@ -72,11 +72,21 @@ def mark_all_read(
 
 
 # Live WebSocket endpoint for React Manager Web Dashboard
-@router.websocket("/ws/manager")
-async def manager_ws(websocket: WebSocket):
-    await ws_manager.connect(websocket)
+@router.websocket("/ws/user/{user_id}")
+async def user_ws(user_id: int, websocket: WebSocket):
+    await ws_manager.connect_user(user_id, websocket)
     try:
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:
-        ws_manager.disconnect(websocket)
+        ws_manager.disconnect_user(user_id, websocket)
+
+
+@router.websocket("/ws/manager")
+async def manager_ws(websocket: WebSocket):
+    await ws_manager.connect_manager(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect_manager(websocket)
