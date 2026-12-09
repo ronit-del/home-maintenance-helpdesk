@@ -2,13 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-
 import { AuthProvider, useAuth } from "@/services/auth";
 import { useLiveUpdates } from "@/services/useLiveUpdates";
 import { usePushNotifications } from "@/services/usePushNotifications";
 
 function RootNavigator() {
-    const { user } = useAuth();
+    const { user, sessionExpired, dismissSessionExpired } = useAuth();
     const router = useRouter();
 
     usePushNotifications(Boolean(user), user?.role);
@@ -37,6 +36,19 @@ function RootNavigator() {
                 <Pressable onPress={handleAlertPress} style={styles.alertBanner}>
                     <Text style={styles.alertTitle}>{latestAlert.title}</Text>
                     <Text style={styles.alertBody}>{latestAlert.body}</Text>
+                </Pressable>
+            )}
+
+            {sessionExpired && (
+                <Pressable
+                    onPress={dismissSessionExpired}
+                    accessibilityRole="alert"
+                    style={styles.sessionExpiredBanner}
+                >
+                    <Text style={styles.alertTitle}>Session expired</Text>
+                    <Text style={styles.alertBody}>
+                        Please log in again to continue.
+                    </Text>
                 </Pressable>
             )}
         </View>
@@ -71,11 +83,17 @@ const styles = StyleSheet.create({
         shadowRadius: 8,
         elevation: 6,
     },
+
+    sessionExpiredBanner: {
+        backgroundColor: "#92400E",
+    },
+
     alertTitle: {
         color: "#FFFFFF",
         fontWeight: "800",
         fontSize: 14,
     },
+
     alertBody: {
         color: "#D1FAE5",
         fontSize: 12,

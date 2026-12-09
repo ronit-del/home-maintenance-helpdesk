@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -65,7 +65,7 @@ export default function CategoryServicesScreen() {
                 {/* Top Bar */}
                 <View style={styles.topBar}>
                     <Pressable onPress={() => router.back()} style={styles.roundBtn}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="arrow-left"
                             size={20}
                             color={colors.text}
@@ -78,7 +78,7 @@ export default function CategoryServicesScreen() {
                         onPress={() => setSortAsc((prev) => !prev)}
                         style={styles.roundBtn}
                     >
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="tune-variant"
                             size={20}
                             color={colors.text}
@@ -200,7 +200,7 @@ export default function CategoryServicesScreen() {
                             <View key={sub.id} style={styles.card}>
                                 <View style={styles.cardTop}>
                                     <View style={styles.cardThumb}>
-                                        <MaterialCommunityIcons
+                                        <Icons.MaterialCommunityIcons
                                             name={selectedCategory ? categoryIcon(selectedCategory) : "wrench"}
                                             size={32}
                                             color={colors.primary}
@@ -238,7 +238,7 @@ export default function CategoryServicesScreen() {
                                         }
                                         style={styles.secondaryBtn}
                                     >
-                                        <MaterialCommunityIcons
+                                        <Icons.MaterialCommunityIcons
                                             name="eye-outline"
                                             size={16}
                                             color={colors.primary}
@@ -258,7 +258,7 @@ export default function CategoryServicesScreen() {
                                         }
                                         style={styles.primaryBtn}
                                     >
-                                        <MaterialCommunityIcons
+                                        <Icons.MaterialCommunityIcons
                                             name="calendar-check"
                                             size={16}
                                             color={colors.onPrimary}

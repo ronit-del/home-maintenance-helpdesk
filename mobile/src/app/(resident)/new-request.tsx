@@ -2,10 +2,23 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Body, Button, ErrorText, Field, Screen, colors, radius } from "@/components/ui";
+import {
+    Body,
+    Button,
+    ErrorText,
+    Field,
+    Screen,
+    colors,
+    radius,
+} from "@/components/ui";
 import { useAuth } from "@/services/auth";
 import { formatAddress, formatCurrency } from "@/lib/types";
-import { addressService, catalogService, errorMessage, requestService } from "@/services";
+import {
+    addressService,
+    catalogService,
+    errorMessage,
+    requestService,
+} from "@/services";
 
 export default function NewRequest() {
     const router = useRouter();
@@ -31,11 +44,15 @@ export default function NewRequest() {
         params.categoryId ? Number(params.categoryId) : null,
     );
 
-    const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<number | null>(null);
+    const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<
+        number | null
+    >(null);
     const [quantity, setQuantity] = useState<number>(1);
     const [selectedAddonIds, setSelectedAddonIds] = useState<number[]>([]);
 
-    const [selectedAddressId, setSelectedAddressId] = useState<number | "new">("new");
+    const [selectedAddressId, setSelectedAddressId] = useState<number | "new">(
+        "new",
+    );
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [contactPhone, setContactPhone] = useState(user?.phone ?? "");
@@ -65,7 +82,9 @@ export default function NewRequest() {
 
     const activeSubcategory = useMemo(
         () =>
-            activeCategory?.subcategories.find((s) => s.id === selectedSubcategoryId) ?? null,
+            activeCategory?.subcategories.find(
+                (s) => s.id === selectedSubcategoryId,
+            ) ?? null,
         [activeCategory, selectedSubcategoryId],
     );
 
@@ -86,7 +105,11 @@ export default function NewRequest() {
             setSelectedAddonIds((prev) =>
                 prev.filter((addonId) => {
                     const addon = activeCategory?.addons.find((a) => a.id === addonId);
-                    return addon && (!addon.subcategory_id || addon.subcategory_id === activeSubcategory.id);
+                    return (
+                        addon &&
+                        (!addon.subcategory_id ||
+                            addon.subcategory_id === activeSubcategory.id)
+                    );
                 }),
             );
         }
@@ -103,7 +126,8 @@ export default function NewRequest() {
     const availableAddons = useMemo(() => {
         if (!activeCategory) return [];
         return activeCategory.addons.filter(
-            (a) => a.subcategory_id === null || a.subcategory_id === selectedSubcategoryId,
+            (a) =>
+                a.subcategory_id === null || a.subcategory_id === selectedSubcategoryId,
         );
     }, [activeCategory, selectedSubcategoryId]);
 
@@ -112,10 +136,15 @@ export default function NewRequest() {
         let base = 0;
         if (activeSubcategory) {
             const unitPrice = parseFloat(activeSubcategory.base_price) || 0;
-            base = activeSubcategory.pricing_type === "fixed" ? unitPrice : unitPrice * quantity;
+            base =
+                activeSubcategory.pricing_type === "fixed"
+                    ? unitPrice
+                    : unitPrice * quantity;
         }
 
-        const addonsSum = availableAddons.filter((a) => selectedAddonIds.includes(a.id)).reduce((sum, a) => sum + (parseFloat(a.price) || 0), 0);
+        const addonsSum = availableAddons
+            .filter((a) => selectedAddonIds.includes(a.id))
+            .reduce((sum, a) => sum + (parseFloat(a.price) || 0), 0);
 
         return base + addonsSum;
     }, [activeSubcategory, quantity, availableAddons, selectedAddonIds]);
@@ -129,7 +158,9 @@ export default function NewRequest() {
     const create = useMutation({
         mutationFn: () => {
             const base = {
-                title: title.trim() || `${activeCategory?.name}${activeSubcategory ? ` - ${activeSubcategory.name}` : ""}`,
+                title:
+                    title.trim() ||
+                    `${activeCategory?.name}${activeSubcategory ? ` - ${activeSubcategory.name}` : ""}`,
                 description: description.trim(),
                 category_id: activeCategory!.id,
                 subcategory_id: activeSubcategory?.id ?? null,
@@ -139,7 +170,10 @@ export default function NewRequest() {
             };
 
             if (selectedAddressId !== "new") {
-                return requestService.create({ ...base, address_id: selectedAddressId });
+                return requestService.create({
+                    ...base,
+                    address_id: selectedAddressId,
+                });
             }
 
             return requestService.create({
@@ -207,7 +241,12 @@ export default function NewRequest() {
                                 backgroundColor: selected ? colors.primary : colors.card,
                             }}
                         >
-                            <Text style={{ color: selected ? colors.onPrimary : colors.primary, fontWeight: "600" }}>
+                            <Text
+                                style={{
+                                    color: selected ? colors.onPrimary : colors.primary,
+                                    fontWeight: "600",
+                                }}
+                            >
                                 {c.name}
                             </Text>
                         </Pressable>
@@ -216,7 +255,9 @@ export default function NewRequest() {
             </View>
 
             {activeCategory?.description && (
-                <Body muted /* style={{ fontSize: 13 }} */>{activeCategory.description}</Body>
+                <Body muted /* style={{ fontSize: 13 }} */>
+                    {activeCategory.description}
+                </Body>
             )}
 
             {/* 2. Subcategory Selector */}
@@ -238,16 +279,37 @@ export default function NewRequest() {
                                     gap: 4,
                                 }}
                             >
-                                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                                    <Text style={{ fontWeight: "700", fontSize: 15, color: colors.text, flex: 1 }}>
+                                <View
+                                    style={{
+                                        flexDirection: "row",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                    }}
+                                >
+                                    <Text
+                                        style={{
+                                            fontWeight: "700",
+                                            fontSize: 15,
+                                            color: colors.text,
+                                            flex: 1,
+                                        }}
+                                    >
                                         {sub.name}
                                     </Text>
-                                    <Text style={{ fontWeight: "700", fontSize: 15, color: colors.primary }}>
+                                    <Text
+                                        style={{
+                                            fontWeight: "700",
+                                            fontSize: 15,
+                                            color: colors.primary,
+                                        }}
+                                    >
                                         {formatCurrency(sub.base_price)} / {sub.unit_label}
                                     </Text>
                                 </View>
                                 {sub.description && (
-                                    <Text style={{ fontSize: 13, color: colors.muted }}>{sub.description}</Text>
+                                    <Text style={{ fontSize: 13, color: colors.muted }}>
+                                        {sub.description}
+                                    </Text>
                                 )}
                             </Pressable>
                         );
@@ -274,12 +336,17 @@ export default function NewRequest() {
                             Number of {activeSubcategory.unit_label}s
                         </Text>
                         <Text style={{ fontSize: 12, color: colors.muted }}>
-                            Minimum {activeSubcategory.min_quantity} {activeSubcategory.unit_label}(s)
+                            Minimum {activeSubcategory.min_quantity}{" "}
+                            {activeSubcategory.unit_label}(s)
                         </Text>
                     </View>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
                         <Pressable
-                            onPress={() => setQuantity((q) => Math.max(activeSubcategory.min_quantity, q - 1))}
+                            onPress={() =>
+                                setQuantity((q) =>
+                                    Math.max(activeSubcategory.min_quantity, q - 1),
+                                )
+                            }
                             style={{
                                 width: 34,
                                 height: 34,
@@ -290,9 +357,21 @@ export default function NewRequest() {
                                 justifyContent: "center",
                             }}
                         >
-                            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.primary }}>-</Text>
+                            <Text
+                                style={{
+                                    fontSize: 18,
+                                    fontWeight: "700",
+                                    color: colors.primary,
+                                }}
+                            >
+                                -
+                            </Text>
                         </Pressable>
-                        <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>{quantity}</Text>
+                        <Text
+                            style={{ fontSize: 16, fontWeight: "700", color: colors.text }}
+                        >
+                            {quantity}
+                        </Text>
                         <Pressable
                             onPress={() => setQuantity((q) => q + 1)}
                             style={{
@@ -304,7 +383,15 @@ export default function NewRequest() {
                                 justifyContent: "center",
                             }}
                         >
-                            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.onPrimary }}>+</Text>
+                            <Text
+                                style={{
+                                    fontSize: 18,
+                                    fontWeight: "700",
+                                    color: colors.onPrimary,
+                                }}
+                            >
+                                +
+                            </Text>
                         </Pressable>
                     </View>
                 </View>
@@ -333,9 +420,13 @@ export default function NewRequest() {
                                 }}
                             >
                                 <View style={{ flex: 1, gap: 2 }}>
-                                    <Text style={{ fontWeight: "600", color: colors.text }}>{addon.name}</Text>
+                                    <Text style={{ fontWeight: "600", color: colors.text }}>
+                                        {addon.name}
+                                    </Text>
                                     {addon.description && (
-                                        <Text style={{ fontSize: 12, color: colors.muted }}>{addon.description}</Text>
+                                        <Text style={{ fontSize: 12, color: colors.muted }}>
+                                            {addon.description}
+                                        </Text>
                                     )}
                                 </View>
                                 <Text style={{ fontWeight: "700", color: colors.primary }}>
@@ -350,7 +441,11 @@ export default function NewRequest() {
             {/* 5. Issue Notes & Contact */}
             <Field
                 label="Request Title (Optional)"
-                placeholder={activeSubcategory ? activeSubcategory.name : "e.g. 2 BHK Deep Cleaning"}
+                placeholder={
+                    activeSubcategory
+                        ? activeSubcategory.name
+                        : "e.g. 2 BHK Deep Cleaning"
+                }
                 value={title}
                 onChangeText={setTitle}
             />
@@ -389,7 +484,9 @@ export default function NewRequest() {
                         <Text style={{ fontWeight: "700", color: colors.text }}>
                             {addr.label || "Saved Address"}
                         </Text>
-                        <Text style={{ color: colors.muted, fontSize: 13 }}>{formatAddress(addr)}</Text>
+                        <Text style={{ color: colors.muted, fontSize: 13 }}>
+                            {formatAddress(addr)}
+                        </Text>
                     </Pressable>
                 );
             })}
@@ -400,24 +497,68 @@ export default function NewRequest() {
                     padding: 12,
                     borderRadius: radius.button,
                     borderWidth: 1,
-                    borderColor: selectedAddressId === "new" ? colors.primary : colors.border,
-                    backgroundColor: selectedAddressId === "new" ? colors.soft : colors.card,
+                    borderColor:
+                        selectedAddressId === "new" ? colors.primary : colors.border,
+                    backgroundColor:
+                        selectedAddressId === "new" ? colors.soft : colors.card,
                     alignItems: "center",
                 }}
             >
-                <Text style={{ fontWeight: "600", color: colors.primary }}>+ Use a new address</Text>
+                <Text style={{ fontWeight: "600", color: colors.primary }}>
+                    + Use a new address
+                </Text>
             </Pressable>
 
             {selectedAddressId === "new" && (
                 <>
-                    <Field label="Address Label" placeholder="e.g. Home, Office" value={label} onChangeText={setLabel} />
-                    <Field label="Flat / House Number" placeholder="e.g. B-402" value={flatNumber} onChangeText={setFlatNumber} />
-                    <Field label="Building Number / Society" placeholder="e.g. Shivalik Heights" value={buildingNumber} onChangeText={setBuildingNumber} />
-                    <Field label="Area / Locality *" placeholder="e.g. Paldi" value={areaLocality} onChangeText={setAreaLocality} />
-                    <Field label="Landmark (Optional)" placeholder="e.g. Near Paldi Cross Roads" value={landmark} onChangeText={setLandmark} />
-                    <Field label="City *" placeholder="e.g. Ahmedabad" value={city} onChangeText={setCity} />
-                    <Field label="State *" placeholder="e.g. Gujarat" value={stateName} onChangeText={setStateName} />
-                    <Field label="Country *" placeholder="India" value={country} onChangeText={setCountry} />
+                    <Field
+                        label="Address Label"
+                        placeholder="e.g. Home, Office"
+                        value={label}
+                        onChangeText={setLabel}
+                    />
+                    <Field
+                        label="Flat / House Number"
+                        placeholder="e.g. B-402"
+                        value={flatNumber}
+                        onChangeText={setFlatNumber}
+                    />
+                    <Field
+                        label="Building Number / Society"
+                        placeholder="e.g. Shivalik Heights"
+                        value={buildingNumber}
+                        onChangeText={setBuildingNumber}
+                    />
+                    <Field
+                        label="Area / Locality *"
+                        placeholder="e.g. Paldi"
+                        value={areaLocality}
+                        onChangeText={setAreaLocality}
+                    />
+                    <Field
+                        label="Landmark (Optional)"
+                        placeholder="e.g. Near Paldi Cross Roads"
+                        value={landmark}
+                        onChangeText={setLandmark}
+                    />
+                    <Field
+                        label="City *"
+                        placeholder="e.g. Ahmedabad"
+                        value={city}
+                        onChangeText={setCity}
+                    />
+                    <Field
+                        label="State *"
+                        placeholder="e.g. Gujarat"
+                        value={stateName}
+                        onChangeText={setStateName}
+                    />
+                    <Field
+                        label="Country *"
+                        placeholder="India"
+                        value={country}
+                        onChangeText={setCountry}
+                    />
                     <Field
                         label="Postal / Zip Code *"
                         placeholder="e.g. 380007"
@@ -439,8 +580,14 @@ export default function NewRequest() {
                     alignItems: "center",
                 }}
             >
-                <Text style={{ fontWeight: "700", fontSize: 15, color: colors.softText }}>Estimated Total</Text>
-                <Text style={{ fontWeight: "800", fontSize: 20, color: colors.primary }}>
+                <Text
+                    style={{ fontWeight: "700", fontSize: 15, color: colors.softText }}
+                >
+                    Estimated Total
+                </Text>
+                <Text
+                    style={{ fontWeight: "800", fontSize: 20, color: colors.primary }}
+                >
                     {formatCurrency(estimatedTotal)}
                 </Text>
             </View>

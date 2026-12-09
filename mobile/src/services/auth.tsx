@@ -1,12 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { clearToken, getStoredToken, storeToken } from "@/services/storage";
+import { useRouter } from "expo-router";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
+
 import type { AddressInput, User } from "@/lib/types";
 import { authService, setApiToken, setUnauthorizedHandler } from "@/services";
+import { clearToken, getStoredToken, storeToken } from "@/services/storage";
 
 interface AuthContextValue {
     user: User | null;
     ready: boolean;
+    sessionExpired: boolean;
+    dismissSessionExpired: () => void;
     login: (email: string, password: string) => Promise<void>;
     register: (
         name: string,
@@ -22,15 +27,30 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const queryClient = useQueryClient();
+    const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
     const [ready, setReady] = useState(false);
+    const [sessionExpired, setSessionExpired] = useState(false);
+    const isLoggingOut = useRef(false);
 
     const logout = useCallback(async () => {
-        setApiToken(null);
-        await clearToken();
-        queryClient.clear();
-        setUser(null);
-    }, [queryClient]);
+        if (isLoggingOut.current) return;
+        isLoggingOut.current = true;
+        try {
+            setApiToken(null);
+            await clearToken();
+            queryClient.clear();
+            setUser(null);
+            router.replace("/(auth)/welcome");
+        } finally {
+            isLoggingOut.current = false;
+        }
+    }, [queryClient, router]);
+
+    const manualLogout = useCallback(async () => {
+        setSessionExpired(false);
+        await logout();
+    }, [logout]);
 
     const refreshUser = useCallback(async () => {
         const me = await authService.getMe();
@@ -39,8 +59,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         setUnauthorizedHandler(() => {
-            logout();
+            void logout();
+            setSessionExpired(true);
         });
+        return () => setUnauthorizedHandler(null);
+    }, [logout]);
+
+    useEffect(() => {
+        if (!sessionExpired) return;
+        const timer = setTimeout(() => setSessionExpired(false), 5000);
+        return () => clearTimeout(timer);
+    }, [sessionExpired]);
+
+    useEffect(() => {
         (async () => {
             const saved = await getStoredToken();
             if (saved) {
@@ -50,13 +81,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 } catch {
                     setApiToken(null);
                     await clearToken();
+                    setUser(null);
                 }
             }
             setReady(true);
         })();
-    }, [logout, refreshUser]);
+    }, [refreshUser]);
+
+    // Re-validate session when app returns from background
+    useEffect(() => {
+        const sub = AppState.addEventListener("change", (state) => {
+            if (state === "active" && user) {
+                refreshUser().catch(() => {
+                    // 401 interceptor automatically calls logout()
+                });
+            }
+        });
+        return () => sub.remove();
+    }, [user, refreshUser]);
 
     const login = async (email: string, password: string) => {
+        setSessionExpired(false);
         const { access_token } = await authService.login(email, password);
         setApiToken(access_token);
         try {
@@ -79,7 +124,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, ready, login, register, logout, refreshUser }}>
+        <AuthContext.Provider
+            value={{
+                user,
+                ready,
+                sessionExpired,
+                dismissSessionExpired: () => setSessionExpired(false),
+                login,
+                register,
+                logout: manualLogout,
+                refreshUser,
+            }}
+        >
             {children}
         </AuthContext.Provider>
     );

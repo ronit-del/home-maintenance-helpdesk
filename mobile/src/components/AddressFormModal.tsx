@@ -1,9 +1,22 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+    Modal,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-import { Button, ErrorText, Field, cardShadow, colors, radius } from "@/components/ui";
+import {
+    Button,
+    ErrorText,
+    Field,
+    cardShadow,
+    colors,
+    radius,
+} from "@/components/ui";
 import type { Address, AddressInput } from "@/lib/types";
 
 interface Props {
@@ -83,7 +96,11 @@ export function AddressFormModal({
             <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
                 <View style={styles.header}>
                     <Pressable onPress={onClose} style={styles.closeBtn}>
-                        <MaterialCommunityIcons name="close" size={20} color={colors.text} />
+                        <Icons.MaterialCommunityIcons
+                            name="close"
+                            size={20}
+                            color={colors.text}
+                        />
                     </Pressable>
                     <Text style={styles.headerTitle}>
                         {initialAddress ? "Edit Address" : "Add New Address"}
@@ -91,7 +108,10 @@ export function AddressFormModal({
                     <View style={{ width: 40 }} />
                 </View>
 
-                <ScrollView contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
+                <ScrollView
+                    contentContainerStyle={styles.formContent}
+                    keyboardShouldPersistTaps="handled"
+                >
                     {/* Quick Label Pills */}
                     <View style={{ flexDirection: "row", gap: 8 }}>
                         {["Home", "Office", "Other"].map((preset) => {
@@ -102,10 +122,18 @@ export function AddressFormModal({
                                     onPress={() => setLabel(preset)}
                                     style={[
                                         styles.labelPill,
-                                        active && { backgroundColor: colors.primary, borderColor: colors.primary },
+                                        active && {
+                                            backgroundColor: colors.primary,
+                                            borderColor: colors.primary,
+                                        },
                                     ]}
                                 >
-                                    <Text style={{ fontWeight: "600", color: active ? colors.onPrimary : colors.text }}>
+                                    <Text
+                                        style={{
+                                            fontWeight: "600",
+                                            color: active ? colors.onPrimary : colors.text,
+                                        }}
+                                    >
                                         {preset}
                                     </Text>
                                 </Pressable>
@@ -113,13 +141,48 @@ export function AddressFormModal({
                         })}
                     </View>
 
-                    <Field label="Flat / House No." placeholder="e.g. B-402" value={flatNumber} onChangeText={setFlatNumber} />
-                    <Field label="Building / Society" placeholder="e.g. Shivalik Heights" value={buildingNumber} onChangeText={setBuildingNumber} />
-                    <Field label="Area / Locality *" placeholder="e.g. Paldi" value={areaLocality} onChangeText={setAreaLocality} />
-                    <Field label="Landmark (Optional)" placeholder="e.g. Near Paldi Cross Roads" value={landmark} onChangeText={setLandmark} />
-                    <Field label="City *" placeholder="e.g. Ahmedabad" value={city} onChangeText={setCity} />
-                    <Field label="State *" placeholder="e.g. Gujarat" value={stateName} onChangeText={setStateName} />
-                    <Field label="Country *" placeholder="India" value={country} onChangeText={setCountry} />
+                    <Field
+                        label="Flat / House No."
+                        placeholder="e.g. B-402"
+                        value={flatNumber}
+                        onChangeText={setFlatNumber}
+                    />
+                    <Field
+                        label="Building / Society"
+                        placeholder="e.g. Shivalik Heights"
+                        value={buildingNumber}
+                        onChangeText={setBuildingNumber}
+                    />
+                    <Field
+                        label="Area / Locality *"
+                        placeholder="e.g. Paldi"
+                        value={areaLocality}
+                        onChangeText={setAreaLocality}
+                    />
+                    <Field
+                        label="Landmark (Optional)"
+                        placeholder="e.g. Near Paldi Cross Roads"
+                        value={landmark}
+                        onChangeText={setLandmark}
+                    />
+                    <Field
+                        label="City *"
+                        placeholder="e.g. Ahmedabad"
+                        value={city}
+                        onChangeText={setCity}
+                    />
+                    <Field
+                        label="State *"
+                        placeholder="e.g. Gujarat"
+                        value={stateName}
+                        onChangeText={setStateName}
+                    />
+                    <Field
+                        label="Country *"
+                        placeholder="India"
+                        value={country}
+                        onChangeText={setCountry}
+                    />
                     <Field
                         label="Postal / Zip Code *"
                         placeholder="e.g. 380007"
@@ -144,6 +207,7 @@ export function AddressFormModal({
 
 const styles = StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: colors.background },
+
     header: {
         flexDirection: "row",
         alignItems: "center",
@@ -154,6 +218,7 @@ const styles = StyleSheet.create({
         borderBottomColor: colors.border,
         backgroundColor: colors.card,
     },
+
     closeBtn: {
         width: 40,
         height: 40,
@@ -162,8 +227,10 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     headerTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
     formContent: { padding: 20, gap: 14, paddingBottom: 40 },
+
     labelPill: {
         paddingHorizontal: 16,
         paddingVertical: 8,

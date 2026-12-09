@@ -12,7 +12,7 @@ export const setApiToken = (value: string | null) => {
     token = value;
 };
 
-export const setUnauthorizedHandler = (fn: () => void) => {
+export const setUnauthorizedHandler = (fn: (() => void) | null) => {
     onUnauthorized = fn;
 };
 
@@ -24,7 +24,13 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401 && token) onUnauthorized?.();
+        const requestUrl = error.config?.url ?? "";
+        const isLoginEndpoint = requestUrl.includes("/auth/login");
+
+        if (error.response?.status === 401 && !isLoginEndpoint && token) {
+            token = null;
+            onUnauthorized?.();
+        }
         return Promise.reject(error);
     },
 );

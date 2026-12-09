@@ -1,7 +1,12 @@
 export type Role = "resident" | "technician" | "manager";
 export type PricingType = "fixed" | "hourly" | "per_room" | "per_sqft";
 export type PaymentStatus = "pending" | "partial" | "paid";
-export type PaymentMethod = "online" | "upi_app" | "qr_code" | "cash_on_site" | "upi_on_site";
+export type PaymentMethod =
+    | "online"
+    | "upi_app"
+    | "qr_code"
+    | "cash_on_site"
+    | "upi_on_site";
 
 export type Status =
     | "open"

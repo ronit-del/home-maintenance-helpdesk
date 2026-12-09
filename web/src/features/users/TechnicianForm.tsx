@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Save, UserPlus } from "lucide-react";
+import * as Icons from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { errorMessage, usersApi, type TechnicianUpdate } from "../../api";
@@ -125,14 +125,14 @@ export function TechnicianForm() {
                 }
                 actions={
                     <Link to="/users" className="btn-secondary no-underline">
-                        <ArrowLeft size={15} /> Back to people
+                        <Icons.ArrowLeft size={15} /> Back to people
                     </Link>
                 }
             />
             <Panel className="overflow-hidden">
                 <div className="flex items-start gap-3 border-b border-line px-5 py-5 sm:px-6">
                     <span className="grid size-9 place-items-center rounded-xl bg-brand/10 text-brand">
-                        {isEditing ? <Save size={17} /> : <UserPlus size={17} />}
+                        {isEditing ? <Icons.Save size={17} /> : <Icons.UserPlus size={17} />}
                     </span>
                     <div>
                         <p className="eyebrow">Technician account</p>
@@ -240,7 +240,7 @@ export function TechnicianForm() {
                             Cancel
                         </Link>
                         <button type="submit" className="btn-primary" disabled={isPending}>
-                            {isEditing ? <Save size={15} /> : <UserPlus size={15} />}
+                            {isEditing ? <Icons.Save size={15} /> : <Icons.UserPlus size={15} />}
                             {isPending
                                 ? isEditing ? "Saving changes…" : "Creating account…"
                                 : isEditing ? "Save changes" : "Create technician"}

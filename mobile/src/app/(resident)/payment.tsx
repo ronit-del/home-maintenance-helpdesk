@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -39,20 +39,26 @@ export default function PaymentScreen() {
 
     const confirmBooking = useMutation({
         mutationFn: () => {
-            const addonIds = params.addonIds ? params.addonIds.split(",").filter(Boolean).map(Number) : [];
+            const addonIds = params.addonIds
+                ? params.addonIds.split(",").filter(Boolean).map(Number)
+                : [];
 
             return requestService.create({
                 title: `Service Booking (${params.scheduledDate})`,
                 description: `${params.notes} | Slot: ${params.scheduledDate} at ${params.scheduledSlot}`,
                 category_id: Number(params.categoryId),
-                subcategory_id: params.subcategoryId ? Number(params.subcategoryId) : null,
+                subcategory_id: params.subcategoryId
+                    ? Number(params.subcategoryId)
+                    : null,
                 quantity: Number(params.quantity) || 1,
                 addon_ids: addonIds,
                 contact_phone: params.contactPhone,
                 scheduled_date: params.scheduledDate,
                 scheduled_slot: params.scheduledSlot,
                 payment_method: selectedMethod,
-                ...(params.addressId ? { address_id: Number(params.addressId) } : { address: JSON.parse(params.newAddressJson) }),
+                ...(params.addressId
+                    ? { address_id: Number(params.addressId) }
+                    : { address: JSON.parse(params.newAddressJson) }),
             });
         },
 
@@ -79,7 +85,7 @@ export default function PaymentScreen() {
         <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
             <View style={styles.topBar}>
                 <Pressable onPress={() => router.back()} style={styles.roundBtn}>
-                    <MaterialCommunityIcons
+                    <Icons.MaterialCommunityIcons
                         name="arrow-left"
                         size={20}
                         color={colors.text}
@@ -118,13 +124,13 @@ export default function PaymentScreen() {
                                 },
                             ]}
                         >
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name={m.icon}
                                 size={24}
                                 color={colors.primary}
                             />
                             <Text style={styles.methodLabel}>{m.label}</Text>
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name={active ? "radiobox-marked" : "radiobox-blank"}
                                 size={22}
                                 color={active ? colors.primary : colors.muted}
@@ -229,5 +235,4 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: colors.border,
     },
-
 });

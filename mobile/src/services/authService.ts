@@ -2,9 +2,15 @@ import type { AddressInput, User } from "@/lib/types";
 import { apiClient } from "./api";
 
 export const authService = {
-    async login(email: string, password: string): Promise<{ access_token: string }> {
+    async login(
+        email: string,
+        password: string,
+    ): Promise<{ access_token: string }> {
         const form = new URLSearchParams({ username: email.trim(), password });
-        const { data } = await apiClient.post<{ access_token: string }>("/auth/login", form);
+        const { data } = await apiClient.post<{ access_token: string }>(
+            "/auth/login",
+            form,
+        );
         return data;
     },
 

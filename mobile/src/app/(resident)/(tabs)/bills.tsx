@@ -1,11 +1,10 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { cardShadow, colors, radius } from "@/components/ui";
 import { formatCurrency } from "@/lib/types";
 import { billService } from "@/services/billService";
@@ -66,7 +65,7 @@ export default function ResidentBillsScreen() {
                             </Text>
                         </View>
                         <View style={styles.summaryIconBox}>
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name={totalPendingAmount > 0 ? "receipt-text-clock" : "check-decagram"}
                                 size={28}
                                 color={colors.primary}
@@ -118,7 +117,7 @@ export default function ResidentBillsScreen() {
                         <Text style={{ color: colors.muted }}>Loading invoices...</Text>
                     ) : filteredBills.length === 0 ? (
                         <View style={styles.emptyCard}>
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name="file-document-outline"
                                 size={34}
                                 color={colors.primary}
@@ -204,6 +203,7 @@ const styles = StyleSheet.create({
     header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 6 },
     headerTitle: { fontSize: 22, fontWeight: "800", color: colors.text },
     scrollContent: { padding: 20, paddingTop: 8, paddingBottom: 110, gap: 14 },
+
     summaryCard: {
         flexDirection: "row",
         alignItems: "center",
@@ -214,9 +214,11 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     summaryLabel: { fontSize: 12, fontWeight: "700", color: colors.muted },
     summaryAmount: { fontSize: 26, fontWeight: "800", color: colors.primary, marginTop: 2 },
     summaryHint: { fontSize: 12, color: colors.muted, marginTop: 4 },
+
     summaryIconBox: {
         width: 52,
         height: 52,
@@ -225,7 +227,9 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     filterRow: { flexDirection: "row", gap: 8 },
+
     chip: {
         paddingHorizontal: 16,
         paddingVertical: 8,
@@ -235,7 +239,9 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     chipText: { fontSize: 13, fontWeight: "600", color: colors.text },
+
     emptyCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -245,6 +251,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     billCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -254,6 +261,7 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
     invoiceId: { fontSize: 15, fontWeight: "700", color: colors.text },
     dateText: { fontSize: 12, color: colors.muted, marginTop: 2 },
@@ -261,6 +269,7 @@ const styles = StyleSheet.create({
     pillPending: { backgroundColor: "#FEF3C7" },
     pillPaid: { backgroundColor: colors.soft },
     statusPillText: { fontSize: 11, fontWeight: "800" },
+
     amountRow: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -269,14 +278,17 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: colors.border,
     },
+
     smallLabel: { fontSize: 11, color: colors.muted },
     totalVal: { fontSize: 16, fontWeight: "800", color: colors.text },
+
     payNowPill: {
         backgroundColor: colors.primary,
         paddingHorizontal: 14,
         paddingVertical: 8,
         borderRadius: 999,
     },
+
     payNowText: { fontSize: 12, fontWeight: "700", color: colors.onPrimary },
     paidMethodText: { fontSize: 12, fontWeight: "600", color: colors.muted },
 });

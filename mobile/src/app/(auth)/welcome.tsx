@@ -1,8 +1,16 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+    Animated,
+    PanResponder,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomFadeOverlay, cardShadow, colors } from "@/components/ui";
 
@@ -51,7 +59,8 @@ export default function Welcome() {
             onPanResponderRelease: (_, gesture) => {
                 if (isNavigating.current) return;
                 const limit = maxSlideRef.current;
-                const isClickOrTap = Math.abs(gesture.dx) < 8 && Math.abs(gesture.dy) < 8;
+                const isClickOrTap =
+                    Math.abs(gesture.dx) < 8 && Math.abs(gesture.dy) < 8;
 
                 if (isClickOrTap || (limit > 0 && gesture.dx >= limit * 0.55)) {
                     completeSlide();
@@ -87,7 +96,7 @@ export default function Welcome() {
                     <View style={styles.topBar}>
                         <View style={styles.brandRow}>
                             <View style={styles.brandLogo}>
-                                <MaterialCommunityIcons
+                                <Icons.MaterialCommunityIcons
                                     name="home-heart"
                                     size={18}
                                     color={colors.primary}
@@ -100,7 +109,7 @@ export default function Welcome() {
                     <View style={styles.illustrationWrap}>
                         <View style={styles.outerGlow}>
                             <View style={styles.innerAvatarCircle}>
-                                <MaterialCommunityIcons
+                                <Icons.MaterialCommunityIcons
                                     name="account-wrench"
                                     size={110}
                                     color={colors.primary}
@@ -143,7 +152,7 @@ export default function Welcome() {
                         <Animated.View
                             style={[styles.arrowBadge, { opacity: arrowOpacity }]}
                         >
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name="chevron-double-right"
                                 size={22}
                                 color={colors.primary}

@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
@@ -12,8 +12,7 @@ import {
     type CompleteAndBillPayload,
     type MaintenanceRequest,
 } from "@/lib/types";
-import { errorMessage } from "@/services";
-import { apiClient } from "@/services/api";
+import { errorMessage, requestService } from "@/services";
 
 type TabFilter = "all" | "pending" | "active" | "done";
 
@@ -28,10 +27,7 @@ export default function TechnicianRequestsScreen() {
     // Pure WebSocket + smart cache: no refetchInterval polling
     const { data: jobs = [], isLoading } = useQuery({
         queryKey: ["technician-jobs"],
-        queryFn: async () => {
-            const { data } = await apiClient.get<MaintenanceRequest[]>("/requests");
-            return data;
-        },
+        queryFn: () => requestService.list(),
     });
 
     const patchJobInCache = (updated: MaintenanceRequest) => {
@@ -43,17 +39,17 @@ export default function TechnicianRequestsScreen() {
     };
 
     const acceptMutation = useMutation({
-        mutationFn: (id: number) => apiClient.post<MaintenanceRequest>(`/requests/${id}/accept`),
+        mutationFn: (id: number) => requestService.acceptJob(id),
         onSuccess: (res) => {
             setErrorMsg(null);
-            patchJobInCache(res.data);
+            patchJobInCache(res);
         },
         onError: (err) => setErrorMsg(errorMessage(err)),
     });
 
     const declineMutation = useMutation({
         mutationFn: ({ id, reason }: { id: number; reason: string }) =>
-            apiClient.post(`/requests/${id}/decline`, { reason }),
+            requestService.declineJob(id, reason),
         onSuccess: () => {
             setErrorMsg(null);
             setDeclineJobId(null);
@@ -67,21 +63,21 @@ export default function TechnicianRequestsScreen() {
 
     const statusMutation = useMutation({
         mutationFn: ({ id, status }: { id: number; status: "in_progress" | "resolved" }) =>
-            apiClient.patch<MaintenanceRequest>(`/requests/${id}/status`, { status }),
+            requestService.updateStatus(id, status),
         onSuccess: (res) => {
             setErrorMsg(null);
-            patchJobInCache(res.data);
+            patchJobInCache(res);
         },
         onError: (err) => setErrorMsg(errorMessage(err)),
     });
 
     const completeAndBillMutation = useMutation({
         mutationFn: ({ id, payload }: { id: number; payload: CompleteAndBillPayload }) =>
-            apiClient.post<MaintenanceRequest>(`/requests/${id}/complete-and-bill`, payload),
-        onSuccess: (response) => {
+            requestService.completeAndBill(id, payload),
+        onSuccess: (request) => {
             setErrorMsg(null);
             setBillingJob(null);
-            patchJobInCache(response.data);
+            patchJobInCache(request);
         },
         onError: (err) => setErrorMsg(errorMessage(err)),
     });
@@ -205,13 +201,13 @@ export default function TechnicianRequestsScreen() {
                                     )}
 
                                     <View style={styles.metaRow}>
-                                        <MaterialCommunityIcons name="map-marker" size={16} color={colors.primary} />
+                                        <Icons.MaterialCommunityIcons name="map-marker" size={16} color={colors.primary} />
                                         <Text style={styles.metaText}>{formatAddress(job.address)}</Text>
                                     </View>
 
                                     {job.contact_phone && (
                                         <View style={styles.metaRow}>
-                                            <MaterialCommunityIcons name="phone" size={16} color={colors.primary} />
+                                            <Icons.MaterialCommunityIcons name="phone" size={16} color={colors.primary} />
                                             <Text style={styles.metaText}>{job.contact_phone}</Text>
                                         </View>
                                     )}
@@ -381,6 +377,7 @@ const styles = StyleSheet.create({
     topGradient: { position: "absolute", top: 0, left: 0, right: 0, height: 240 },
     header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 6 },
     headerTitle: { fontSize: 22, fontWeight: "800", color: colors.text },
+
     filterRow: {
         paddingHorizontal: 20,
         paddingVertical: 10,
@@ -388,6 +385,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
     },
+
     chip: {
         flexShrink: 0,
         height: 36,
@@ -401,8 +399,10 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         ...cardShadow,
     },
+
     chipText: { flexShrink: 0, fontSize: 13, fontWeight: "600", color: colors.text },
     listContent: { padding: 20, paddingTop: 6, paddingBottom: 110, gap: 14 },
+
     emptyBox: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -411,6 +411,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     card: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -420,16 +421,20 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
     cardTitle: { flex: 1, fontSize: 16, fontWeight: "700", color: colors.text },
+
     statusBadge: {
         backgroundColor: colors.soft,
         paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: 999,
     },
+
     statusText: { fontSize: 11, fontWeight: "700", color: colors.primary },
     cardDesc: { fontSize: 13, color: colors.muted, lineHeight: 19 },
+
     reopenBox: {
         backgroundColor: "#FFFBEB",
         padding: 10,
@@ -437,9 +442,11 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: "#FDE68A",
     },
+
     reopenText: { fontSize: 12, fontWeight: "600", color: "#92400E" },
     metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     metaText: { flex: 1, fontSize: 13, color: colors.text },
+
     priceRow: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -448,8 +455,10 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: colors.border,
     },
+
     priorityText: { fontSize: 12, fontWeight: "700", color: colors.muted },
     priceText: { fontSize: 16, fontWeight: "800", color: colors.primary },
+
     billSummaryRow: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -459,12 +468,14 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         borderRadius: 10,
     },
+
     billSummaryLabel: { fontSize: 12, fontWeight: "700", color: colors.text },
     payBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
     payBadgePaid: { backgroundColor: colors.soft },
     payBadgePending: { backgroundColor: "#FEF3C7" },
     payBadgeText: { fontSize: 11, fontWeight: "800" },
     actionRow: { flexDirection: "row", gap: 10, marginTop: 4 },
+
     declineBtn: {
         flex: 1,
         paddingVertical: 12,
@@ -472,7 +483,9 @@ const styles = StyleSheet.create({
         backgroundColor: "#FEE2E2",
         alignItems: "center",
     },
+
     declineBtnText: { fontSize: 13, fontWeight: "700", color: colors.danger },
+
     acceptBtn: {
         flex: 1.4,
         paddingVertical: 12,
@@ -480,20 +493,25 @@ const styles = StyleSheet.create({
         backgroundColor: colors.primary,
         alignItems: "center",
     },
+
     acceptBtnText: { fontSize: 13, fontWeight: "700", color: colors.onPrimary },
+
     modalBackdrop: {
         flex: 1,
         backgroundColor: "rgba(15, 23, 42, 0.55)",
         justifyContent: "center",
         padding: 20,
     },
+
     modalCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
         padding: 20,
         gap: 14,
     },
+
     modalTitle: { fontSize: 18, fontWeight: "800", color: colors.text },
+
     cancelModalBtn: {
         flex: 1,
         paddingVertical: 12,
@@ -501,6 +519,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.soft,
         alignItems: "center",
     },
+
     confirmDeclineBtn: {
         flex: 1.3,
         paddingVertical: 12,

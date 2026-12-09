@@ -3,7 +3,9 @@ import { apiClient } from "./api";
 
 export const catalogService = {
     async list(): Promise<ServiceCategory[]> {
-        const { data } = await apiClient.get<ServiceCategory[]>("/catalog/get_categories");
+        const { data } = await apiClient.get<ServiceCategory[]>(
+            "/catalog/get_categories",
+        );
         return data;
     },
 };

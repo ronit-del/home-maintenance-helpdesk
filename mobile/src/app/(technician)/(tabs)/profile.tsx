@@ -1,10 +1,9 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { AddressFormModal } from "@/components/AddressFormModal";
 import { Button, ErrorText, cardShadow, colors, radius } from "@/components/ui";
 import { useAuth } from "@/services/auth";
@@ -66,7 +65,7 @@ export default function TechnicianProfileScreen() {
                     {/* Technician Profile Card */}
                     <View style={styles.profileCard}>
                         <View style={styles.avatar}>
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name="account-wrench"
                                 size={32}
                                 color={colors.onPrimary}
@@ -97,7 +96,7 @@ export default function TechnicianProfileScreen() {
                             }}
                             style={styles.addBtn}
                         >
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name="plus"
                                 size={16}
                                 color={colors.onPrimary}
@@ -139,7 +138,7 @@ export default function TechnicianProfileScreen() {
                                                 gap: 8,
                                             }}
                                         >
-                                            <MaterialCommunityIcons
+                                            <Icons.MaterialCommunityIcons
                                                 name="map-marker"
                                                 size={18}
                                                 color={colors.primary}
@@ -164,7 +163,7 @@ export default function TechnicianProfileScreen() {
                                             }}
                                             style={styles.editBtn}
                                         >
-                                            <MaterialCommunityIcons
+                                            <Icons.MaterialCommunityIcons
                                                 name="pencil-outline"
                                                 size={16}
                                                 color={colors.primary}
@@ -219,6 +218,7 @@ export default function TechnicianProfileScreen() {
 const styles = StyleSheet.create({
     topGradient: { position: "absolute", top: 0, left: 0, right: 0, height: 240 },
     scrollContent: { padding: 20, paddingBottom: 110, gap: 14 },
+
     profileCard: {
         flexDirection: "row",
         alignItems: "center",
@@ -230,6 +230,7 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     avatar: {
         width: 58,
         height: 58,
@@ -238,8 +239,10 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     userName: { fontSize: 18, fontWeight: "800", color: colors.text },
     userSub: { fontSize: 13, color: colors.muted, marginTop: 2 },
+
     rolePill: {
         alignSelf: "flex-start",
         marginTop: 6,
@@ -248,15 +251,19 @@ const styles = StyleSheet.create({
         paddingVertical: 3,
         borderRadius: 999,
     },
+
     rolePillText: { fontSize: 10, fontWeight: "800", color: colors.primary },
+
     sectionHeader: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
         marginTop: 6,
     },
+
     sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
     sectionHint: { fontSize: 12, color: colors.muted },
+
     addBtn: {
         flexDirection: "row",
         alignItems: "center",
@@ -266,7 +273,9 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         borderRadius: 999,
     },
+
     addBtnText: { color: colors.onPrimary, fontSize: 12, fontWeight: "700" },
+
     emptyCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -274,6 +283,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     addrCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -283,19 +293,24 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     addrTopRow: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
     },
+
     addrLabel: { fontSize: 15, fontWeight: "700", color: colors.text },
+
     defaultBadge: {
         backgroundColor: colors.soft,
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: 999,
     },
+
     defaultBadgeText: { fontSize: 11, fontWeight: "700", color: colors.primary },
+
     editBtn: {
         flexDirection: "row",
         alignItems: "center",
@@ -305,7 +320,9 @@ const styles = StyleSheet.create({
         paddingVertical: 5,
         borderRadius: 999,
     },
+
     addrBody: { fontSize: 13, color: colors.muted, lineHeight: 19 },
+
     setDefaultText: {
         fontSize: 12,
         fontWeight: "700",

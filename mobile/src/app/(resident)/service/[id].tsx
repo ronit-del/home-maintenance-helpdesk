@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -104,14 +104,14 @@ export default function ServiceDetailsScreen() {
                 >
                     <View style={styles.heroTopRow}>
                         <Pressable onPress={() => router.back()} style={styles.heroBackBtn}>
-                            <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
+                            <Icons.MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
                         </Pressable>
                         <Text style={styles.heroHeaderLabel}>Details</Text>
                         <View style={{ width: 38 }} />
                     </View>
 
                     <View style={styles.heroIconWrap}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name={categoryIcon(category)}
                             size={64}
                             color={colors.primary}
@@ -125,7 +125,7 @@ export default function ServiceDetailsScreen() {
                     <View style={styles.titleRatingRow}>
                         <Text style={styles.title}>{activeSub.name}</Text>
                         <View style={styles.ratingRow}>
-                            <MaterialCommunityIcons name="shape-outline" size={14} color={colors.primary} />
+                            <Icons.MaterialCommunityIcons name="shape-outline" size={14} color={colors.primary} />
                             <Text style={styles.categoryPill} numberOfLines={1}>{category.name}</Text>
                         </View>
                     </View>
@@ -222,7 +222,7 @@ export default function ServiceDetailsScreen() {
                                         >
                                             <View style={styles.addonTop}>
                                                 <View style={styles.addonIconCircle}>
-                                                    <MaterialCommunityIcons
+                                                    <Icons.MaterialCommunityIcons
                                                         name="plus-box-outline"
                                                         size={22}
                                                         color={colors.primary}
@@ -234,7 +234,7 @@ export default function ServiceDetailsScreen() {
                                                         checked && { backgroundColor: colors.primary },
                                                     ]}
                                                 >
-                                                    <MaterialCommunityIcons
+                                                    <Icons.MaterialCommunityIcons
                                                         name={checked ? "check" : "plus"}
                                                         size={16}
                                                         color={checked ? colors.onPrimary : colors.primary}

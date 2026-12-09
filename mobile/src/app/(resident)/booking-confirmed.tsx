@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,7 +24,7 @@ export default function BookingConfirmedScreen() {
                     onPress={() => router.replace("/(resident)/(tabs)/home")}
                     style={styles.roundBtn}
                 >
-                    <MaterialCommunityIcons
+                    <Icons.MaterialCommunityIcons
                         name="arrow-left"
                         size={20}
                         color={colors.text}
@@ -38,7 +38,11 @@ export default function BookingConfirmedScreen() {
                 {/* Success Badge Card */}
                 <View style={styles.cardCenter}>
                     <View style={styles.checkCircle}>
-                        <MaterialCommunityIcons name="check" size={38} color="#FFFFFF" />
+                        <Icons.MaterialCommunityIcons
+                            name="check"
+                            size={38}
+                            color="#FFFFFF"
+                        />
                     </View>
                     <Text style={styles.confirmedTitle}>Your Booking is</Text>
                     <Text style={styles.confirmedHighlight}>Confirmed!</Text>
@@ -57,7 +61,7 @@ export default function BookingConfirmedScreen() {
                     <Text style={styles.cardSectionTitle}>Booking Details</Text>
 
                     <View style={styles.detailRow}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="calendar-outline"
                             size={18}
                             color={colors.primary}
@@ -66,7 +70,7 @@ export default function BookingConfirmedScreen() {
                     </View>
 
                     <View style={styles.detailRow}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="clock-outline"
                             size={18}
                             color={colors.primary}
@@ -75,7 +79,7 @@ export default function BookingConfirmedScreen() {
                     </View>
 
                     <View style={styles.detailRow}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="briefcase-check-outline"
                             size={18}
                             color={colors.primary}
@@ -84,7 +88,7 @@ export default function BookingConfirmedScreen() {
                     </View>
 
                     <View style={styles.detailRow}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="map-marker-outline"
                             size={18}
                             color={colors.primary}
@@ -95,7 +99,7 @@ export default function BookingConfirmedScreen() {
                     </View>
 
                     <View style={styles.detailRow}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="currency-inr"
                             size={18}
                             color={colors.primary}
@@ -124,7 +128,7 @@ export default function BookingConfirmedScreen() {
                         <View
                             style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
                         >
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name="credit-card-check-outline"
                                 size={20}
                                 color={colors.primary}
@@ -233,5 +237,4 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: colors.border,
     },
-
 });

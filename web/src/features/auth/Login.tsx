@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Eye, EyeOff, ShieldCheck, Wrench } from "lucide-react";
+import * as Icons from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { errorMessage } from "../../api";
@@ -34,7 +34,7 @@ export function Login() {
                 <div className="absolute -left-28 top-40 size-[340px] rounded-full border border-brand/10" />
                 <div className="absolute bottom-[-18rem] right-[-12rem] size-[520px] rounded-full bg-brand/[.035] blur-3xl" />
                 <div className="relative flex w-fit items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-brand text-brand-ink"><Wrench size={20} /></span>
+                    <span className="grid size-10 place-items-center rounded-xl bg-brand text-brand-ink"><Icons.Wrench size={20} /></span>
                     <span><span className="block text-base font-bold tracking-tight text-ink">FixDesk</span><span className="block text-[9px] font-bold tracking-[.17em] text-ink-muted">MAINTENANCE OPS</span></span>
                 </div>
                 <div className="relative max-w-xl">
@@ -43,17 +43,17 @@ export function Login() {
                     <p className="mt-5 max-w-md text-sm leading-7 text-ink-muted">A calmer workspace for coordinating maintenance requests, service teams, and the details that keep every job moving.</p>
                     <div className="mt-10 flex flex-wrap gap-2">
                         {["Requests", "Technicians", "Service catalog"].map((item) => (
-                            <span key={item} className="flex items-center gap-2 rounded-full border border-line bg-canvas/75 px-3 py-2 text-[10px] font-semibold text-ink-muted"><Check size={12} className="text-brand" />{item}</span>
+                            <span key={item} className="flex items-center gap-2 rounded-full border border-line bg-canvas/75 px-3 py-2 text-[10px] font-semibold text-ink-muted"><Icons.Check size={12} className="text-brand" />{item}</span>
                         ))}
                     </div>
                 </div>
-                <div className="relative flex items-center gap-2 text-[10px] text-ink-muted"><ShieldCheck size={14} className="text-brand" /> Secure manager access · FixDesk workspace</div>
+                <div className="relative flex items-center gap-2 text-[10px] text-ink-muted"><Icons.ShieldCheck size={14} className="text-brand" /> Secure manager access · FixDesk workspace</div>
             </section>
 
             <section className="flex min-h-screen items-center justify-center px-5 py-12 sm:px-8">
                 <div className="w-full max-w-[410px]">
                     <div className="mb-12 flex w-fit items-center gap-2.5 lg:hidden">
-                        <span className="grid size-9 place-items-center rounded-xl bg-brand text-brand-ink"><Wrench size={18} /></span>
+                        <span className="grid size-9 place-items-center rounded-xl bg-brand text-brand-ink"><Icons.Wrench size={18} /></span>
                         <span className="text-sm font-bold text-ink">FixDesk</span>
                     </div>
                     <div className="mb-8">
@@ -91,14 +91,14 @@ export function Login() {
                                     onClick={() => setShowPassword((visible) => !visible)}
                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
-                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    {showPassword ? <Icons.EyeOff size={16} /> : <Icons.Eye size={16} />}
                                 </button>
                             </span>
                         </label>
                         {error && <div role="alert" className="rounded-xl border border-negative/20 bg-negative/[.06] px-4 py-3 text-xs leading-5 text-negative">{error}</div>}
                         <button type="submit" disabled={loading} className="btn-primary mt-2 w-full !h-12 !text-sm">
                             {loading ? "Signing you in…" : "Sign in"}
-                            {!loading && <ArrowRight size={16} />}
+                            {!loading && <Icons.ArrowRight size={16} />}
                         </button>
                     </form>
                     <p className="mt-8 border-t border-line pt-5 text-center text-[10px] leading-5 text-ink-muted">

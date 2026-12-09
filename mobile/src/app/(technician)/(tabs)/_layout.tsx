@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { colors } from "@/components/ui";
 
@@ -16,7 +16,11 @@ export default function TechnicianTabsLayout() {
                 options={{
                     title: "Home",
                     tabBarIcon: ({ color, size }) => (
-                        <MaterialCommunityIcons name="home-variant" size={size} color={color?.toString()} />
+                        <Icons.MaterialCommunityIcons
+                            name="home-variant"
+                            size={size}
+                            color={color?.toString()}
+                        />
                     ),
                 }}
             />
@@ -25,7 +29,11 @@ export default function TechnicianTabsLayout() {
                 options={{
                     title: "Requests",
                     tabBarIcon: ({ color, size }) => (
-                        <MaterialCommunityIcons name="clipboard-text-outline" size={size} color={color?.toString()} />
+                        <Icons.MaterialCommunityIcons
+                            name="clipboard-text-outline"
+                            size={size}
+                            color={color?.toString()}
+                        />
                     ),
                 }}
             />
@@ -34,7 +42,11 @@ export default function TechnicianTabsLayout() {
                 options={{
                     title: "Profile",
                     tabBarIcon: ({ color, size }) => (
-                        <MaterialCommunityIcons name="account-outline" size={size} color={color?.toString()} />
+                        <Icons.MaterialCommunityIcons
+                            name="account-outline"
+                            size={size}
+                            color={color?.toString()}
+                        />
                     ),
                 }}
             />

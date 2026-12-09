@@ -13,7 +13,10 @@ export const addressService = {
     },
 
     async update(id: number, payload: AddressInput): Promise<Address> {
-        const { data } = await apiClient.patch<Address>(`/addresses/${id}`, payload);
+        const { data } = await apiClient.patch<Address>(
+            `/addresses/${id}`,
+            payload,
+        );
         return data;
     },
 

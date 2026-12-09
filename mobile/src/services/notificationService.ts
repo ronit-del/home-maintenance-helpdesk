@@ -14,7 +14,9 @@ const NOTIFICATION_API = "/notifications";
 
 export const notificationService = {
     async list(): Promise<NotificationItem[]> {
-        const { data } = await apiClient.get<NotificationItem[]>(`${NOTIFICATION_API}/get_notification`);
+        const { data } = await apiClient.get<NotificationItem[]>(
+            `${NOTIFICATION_API}/get_notification`,
+        );
         return data;
     },
 

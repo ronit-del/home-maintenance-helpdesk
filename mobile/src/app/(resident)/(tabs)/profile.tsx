@@ -1,10 +1,9 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { AddressFormModal } from "@/components/AddressFormModal";
 import { Button, ErrorText, cardShadow, colors, radius } from "@/components/ui";
 import { useAuth } from "@/services/auth";
@@ -81,11 +80,18 @@ export default function ResidentProfile() {
             />
 
             <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
-                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                >
                     {/* User Info Card */}
                     <View style={styles.profileCard}>
                         <View style={styles.avatar}>
-                            <MaterialCommunityIcons name="account" size={34} color={colors.onPrimary} />
+                            <Icons.MaterialCommunityIcons
+                                name="account"
+                                size={34}
+                                color={colors.onPrimary}
+                            />
                         </View>
                         <View style={{ flex: 1 }}>
                             <Text style={styles.userName}>{user?.name}</Text>
@@ -96,9 +102,15 @@ export default function ResidentProfile() {
 
                     {/* Saved Addresses Section */}
                     <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>Saved Addresses ({addresses.length})</Text>
+                        <Text style={styles.sectionTitle}>
+                            Saved Addresses ({addresses.length})
+                        </Text>
                         <Pressable onPress={openAddModal} style={styles.addBtn}>
-                            <MaterialCommunityIcons name="plus" size={16} color={colors.onPrimary} />
+                            <Icons.MaterialCommunityIcons
+                                name="plus"
+                                size={16}
+                                color={colors.onPrimary}
+                            />
                             <Text style={styles.addBtnText}>Add New</Text>
                         </Pressable>
                     </View>
@@ -106,11 +118,14 @@ export default function ResidentProfile() {
                     {actionError ? <ErrorText>{actionError}</ErrorText> : null}
 
                     {isLoading ? (
-                        <Text style={{ color: colors.muted }}>Loading saved addresses...</Text>
+                        <Text style={{ color: colors.muted }}>
+                            Loading saved addresses...
+                        </Text>
                     ) : addresses.length === 0 ? (
                         <View style={styles.emptyCard}>
                             <Text style={{ color: colors.muted, textAlign: "center" }}>
-                                No saved addresses yet. Add your home or office address for faster bookings.
+                                No saved addresses yet. Add your home or office address for
+                                faster bookings.
                             </Text>
                         </View>
                     ) : (
@@ -121,17 +136,28 @@ export default function ResidentProfile() {
                                     key={addr.id}
                                     style={[
                                         styles.addrCard,
-                                        isPrimary && { borderColor: colors.primary, borderWidth: 1.5 },
+                                        isPrimary && {
+                                            borderColor: colors.primary,
+                                            borderWidth: 1.5,
+                                        },
                                     ]}
                                 >
                                     <View style={styles.addrTopRow}>
-                                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                                            <MaterialCommunityIcons
+                                        <View
+                                            style={{
+                                                flexDirection: "row",
+                                                alignItems: "center",
+                                                gap: 8,
+                                            }}
+                                        >
+                                            <Icons.MaterialCommunityIcons
                                                 name="map-marker"
                                                 size={18}
                                                 color={colors.primary}
                                             />
-                                            <Text style={styles.addrLabel}>{addr.label || "Saved Address"}</Text>
+                                            <Text style={styles.addrLabel}>
+                                                {addr.label || "Saved Address"}
+                                            </Text>
                                             {isPrimary && (
                                                 <View style={styles.defaultBadge}>
                                                     <Text style={styles.defaultBadgeText}>Default</Text>
@@ -144,7 +170,7 @@ export default function ResidentProfile() {
                                                 onPress={() => openEditModal(addr)}
                                                 style={styles.iconActionBtn}
                                             >
-                                                <MaterialCommunityIcons
+                                                <Icons.MaterialCommunityIcons
                                                     name="pencil-outline"
                                                     size={17}
                                                     color={colors.primary}
@@ -155,7 +181,7 @@ export default function ResidentProfile() {
                                                 onPress={() => deleteAddress.mutate(addr.id)}
                                                 style={styles.iconActionBtn}
                                             >
-                                                <MaterialCommunityIcons
+                                                <Icons.MaterialCommunityIcons
                                                     name="trash-can-outline"
                                                     size={17}
                                                     color={colors.danger}
@@ -171,7 +197,9 @@ export default function ResidentProfile() {
                                             onPress={() => makeDefault.mutate(addr.id)}
                                             style={styles.setDefaultLink}
                                         >
-                                            <Text style={styles.setDefaultText}>Set as Default Address</Text>
+                                            <Text style={styles.setDefaultText}>
+                                                Set as Default Address
+                                            </Text>
                                         </Pressable>
                                     )}
                                 </View>
@@ -203,6 +231,7 @@ export default function ResidentProfile() {
 const styles = StyleSheet.create({
     topGradient: { position: "absolute", top: 0, left: 0, right: 0, height: 240 },
     scrollContent: { padding: 20, paddingBottom: 110, gap: 14 },
+
     profileCard: {
         flexDirection: "row",
         alignItems: "center",
@@ -214,6 +243,7 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     avatar: {
         width: 58,
         height: 58,
@@ -222,15 +252,19 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     userName: { fontSize: 18, fontWeight: "800", color: colors.text },
     userSub: { fontSize: 13, color: colors.muted, marginTop: 2 },
+
     sectionHeader: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
         marginTop: 6,
     },
+
     sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
+
     addBtn: {
         flexDirection: "row",
         alignItems: "center",
@@ -240,7 +274,9 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         borderRadius: 999,
     },
+
     addBtnText: { color: colors.onPrimary, fontSize: 12, fontWeight: "700" },
+
     emptyCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -248,6 +284,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     addrCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -257,15 +294,24 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
-    addrTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+
+    addrTopRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+    },
+
     addrLabel: { fontSize: 15, fontWeight: "700", color: colors.text },
+
     defaultBadge: {
         backgroundColor: colors.soft,
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: 999,
     },
+
     defaultBadgeText: { fontSize: 11, fontWeight: "700", color: colors.primary },
+
     iconActionBtn: {
         width: 32,
         height: 32,
@@ -276,6 +322,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     addrBody: { fontSize: 13, color: colors.muted, lineHeight: 19 },
     setDefaultLink: { alignSelf: "flex-start", paddingTop: 2 },
     setDefaultText: { fontSize: 12, fontWeight: "700", color: colors.primary },

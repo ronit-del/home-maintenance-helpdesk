@@ -18,8 +18,6 @@ for raw_urls in (settings.web_url, settings.mobile_web_url):
         if clean_url and clean_url not in allowed_origins:
             allowed_origins.append(clean_url)
 
-print("allowed_origins:", allowed_origins)
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,

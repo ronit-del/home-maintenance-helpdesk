@@ -1,16 +1,32 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Body, Button, Card, EmptyState, ErrorText, Field, Loading, Screen, Title, colors } from "@/components/ui";
+import {
+    Body,
+    Button,
+    Card,
+    EmptyState,
+    ErrorText,
+    Field,
+    Loading,
+    Screen,
+    Title,
+    colors,
+} from "@/components/ui";
 import { categoryIcon, IconBadge } from "@/components/design";
 import { catalogService, errorMessage } from "@/services";
 
 export default function Explore() {
     const router = useRouter();
     const [search, setSearch] = useState("");
-    const { data: categories = [], isLoading, error, refetch } = useQuery({
+    const {
+        data: categories = [],
+        isLoading,
+        error,
+        refetch,
+    } = useQuery({
         queryKey: ["catalog", "categories"],
         queryFn: catalogService.list,
     });
@@ -18,9 +34,10 @@ export default function Explore() {
     const visibleCategories = useMemo(() => {
         const query = search.trim().toLowerCase();
         if (!query) return categories;
-        return categories.filter((category) =>
-            category.name.toLowerCase().includes(query) ||
-            category.description?.toLowerCase().includes(query),
+        return categories.filter(
+            (category) =>
+                category.name.toLowerCase().includes(query) ||
+                category.description?.toLowerCase().includes(query),
         );
     }, [categories, search]);
 
@@ -45,13 +62,23 @@ export default function Explore() {
             {error ? (
                 <>
                     <ErrorText>{errorMessage(error)}</ErrorText>
-                    <Button label="Try again" variant="secondary" onPress={() => { void refetch(); }} />
+                    <Button
+                        label="Try again"
+                        variant="secondary"
+                        onPress={() => {
+                            void refetch();
+                        }}
+                    />
                 </>
             ) : visibleCategories.length === 0 ? (
                 <EmptyState
                     icon="magnify"
                     title={search ? "No categories found" : "No services available"}
-                    message={search ? "Try another search term." : "Service categories will appear here when available."}
+                    message={
+                        search
+                            ? "Try another search term."
+                            : "Service categories will appear here when available."
+                    }
                 />
             ) : (
                 <View style={styles.list}>
@@ -71,10 +98,15 @@ export default function Explore() {
                                 <View style={styles.categoryCopy}>
                                     <Text style={styles.categoryName}>{category.name}</Text>
                                     <Text numberOfLines={2} style={styles.categoryDescription}>
-                                        {category.description || `${category.subcategories.length} services available`}
+                                        {category.description ||
+                                            `${category.subcategories.length} services available`}
                                     </Text>
                                 </View>
-                                <MaterialCommunityIcons name="arrow-up-right" size={20} color={colors.primary} />
+                                <Icons.MaterialCommunityIcons
+                                    name="arrow-up-right"
+                                    size={20}
+                                    color={colors.primary}
+                                />
                             </View>
                         </Card>
                     ))}
@@ -86,12 +118,14 @@ export default function Explore() {
 
 const styles = StyleSheet.create({
     heading: { gap: 7, marginBottom: 4 },
+
     eyebrow: {
         color: colors.primary,
         fontSize: 10,
         fontWeight: "800",
         letterSpacing: 1.1,
     },
+
     list: { gap: 12 },
     categoryRow: { flexDirection: "row", alignItems: "center", gap: 13 },
     categoryCopy: { flex: 1, gap: 4 },

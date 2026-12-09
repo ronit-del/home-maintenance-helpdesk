@@ -1,21 +1,13 @@
-import {
-    ClipboardList,
-    LayoutDashboard,
-    LogOut,
-    Menu,
-    Users,
-    Wrench,
-    X,
-} from "lucide-react";
+import * as Icons from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 
 const navItems = [
-    { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
-    { to: "/requests", label: "Requests", icon: ClipboardList },
-    { to: "/services", label: "Services", icon: Wrench },
-    { to: "/users", label: "Users & technicians", icon: Users },
+    { to: "/", label: "Overview", icon: Icons.LayoutDashboard, end: true },
+    { to: "/requests", label: "Requests", icon: Icons.ClipboardList },
+    { to: "/services", label: "Services", icon: Icons.Wrench },
+    { to: "/users", label: "Users & technicians", icon: Icons.Users },
 ];
 
 export function DashboardLayout() {
@@ -41,7 +33,7 @@ export function DashboardLayout() {
                 <div className="mb-9 flex items-center justify-between px-2">
                     <Link to="/" className="flex items-center gap-3 no-underline" aria-label="FixDesk home">
                         <span className="grid size-10 place-items-center rounded-xl bg-brand text-brand-ink shadow-lg shadow-brand/15">
-                            <Wrench size={20} strokeWidth={2.2} />
+                            <Icons.Wrench size={20} strokeWidth={2.2} />
                         </span>
                         <span>
                             <span className="block text-base font-bold tracking-tight text-ink">FixDesk</span>
@@ -49,7 +41,7 @@ export function DashboardLayout() {
                         </span>
                     </Link>
                     <button className="btn-quiet lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close navigation">
-                        <X size={18} />
+                        <Icons.X size={18} />
                     </button>
                 </div>
 
@@ -85,7 +77,7 @@ export function DashboardLayout() {
                             onClick={() => setMenuOpen((open) => !open)}
                             className="btn-secondary !size-10 !min-h-10 !p-0 lg:hidden"
                         >
-                            {menuOpen ? <X size={18} /> : <Menu size={18} />}
+                            {menuOpen ? <Icons.X size={18} /> : <Icons.Menu size={18} />}
                         </button>
                         <div className="min-w-0">
                             {/* <div className="hidden text-[9px] font-bold uppercase tracking-[.15em] text-ink-muted sm:block">FixDesk <span className="px-1 text-line">/</span> Workspace</div> */}
@@ -96,7 +88,7 @@ export function DashboardLayout() {
                         <span className="grid size-9 place-items-center rounded-full border border-line bg-brand-soft text-xs font-bold text-brand">{avatar}</span>
                         <span className="hidden text-xs font-semibold text-ink sm:block">{user?.name}</span>
                         <button onClick={logout} className="btn-quiet !size-9 !min-h-9 !p-0 sm:hidden" title="Log out" aria-label="Log out">
-                            <LogOut size={16} />
+                            <Icons.LogOut size={16} />
                         </button>
                     </div>
                 </header>

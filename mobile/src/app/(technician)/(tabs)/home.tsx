@@ -1,28 +1,16 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { cardShadow, colors, radius } from "@/components/ui";
 import {
     formatAddress,
     formatCurrency,
-    type MaintenanceRequest,
 } from "@/lib/types";
-import { apiClient } from "@/services/api";
+import { notificationService, requestService } from "@/services";
 import { useAuth } from "@/services/auth";
-
-interface NotificationItem {
-    id: number;
-    request_id: number | null;
-    title: string;
-    body: string;
-    type: string;
-    is_read: boolean;
-    created_at: string;
-}
 
 export default function TechnicianHome() {
     const router = useRouter();
@@ -31,23 +19,17 @@ export default function TechnicianHome() {
 
     const { data: jobs = [] } = useQuery({
         queryKey: ["technician-jobs"],
-        queryFn: async () => {
-            const { data } = await apiClient.get<MaintenanceRequest[]>("/requests");
-            return data;
-        },
+        queryFn: () => requestService.list(),
         refetchInterval: 15000, // Fallback sync alongside WebSocket
     });
 
     const { data: notifications = [] } = useQuery({
         queryKey: ["notifications"],
-        queryFn: async () => {
-            const { data } = await apiClient.get<NotificationItem[]>("/notifications");
-            return data;
-        },
+        queryFn: () => notificationService.list(),
     });
 
     const acceptMutation = useMutation({
-        mutationFn: (id: number) => apiClient.post(`/requests/${id}/accept`),
+        mutationFn: (id: number) => requestService.acceptJob(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["technician-jobs"] });
             queryClient.invalidateQueries({ queryKey: ["requests"] });
@@ -85,16 +67,14 @@ export default function TechnicianHome() {
                     <View style={styles.headerRow}>
                         <View style={{ flex: 1 }}>
                             <Text style={styles.roleLabel}>Technician Dashboard</Text>
-                            <Text style={styles.userName}>
-                                {user?.name || "Specialist"}
-                            </Text>
+                            <Text style={styles.userName}>{user?.name || "Specialist"}</Text>
                         </View>
 
                         <Pressable
                             onPress={() => router.push("/(technician)/notifications")}
                             style={styles.iconCircle}
                         >
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name="bell-outline"
                                 size={22}
                                 color={colors.text}
@@ -112,10 +92,13 @@ export default function TechnicianHome() {
                             onPress={() => router.push("/(technician)/(tabs)/profile")}
                             style={[
                                 styles.iconCircle,
-                                { backgroundColor: colors.primary, borderColor: colors.primary },
+                                {
+                                    backgroundColor: colors.primary,
+                                    borderColor: colors.primary,
+                                },
                             ]}
                         >
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name="account-wrench"
                                 size={22}
                                 color={colors.onPrimary}
@@ -152,7 +135,7 @@ export default function TechnicianHome() {
 
                         {pendingAcceptance.length === 0 ? (
                             <View style={styles.emptyCard}>
-                                <MaterialCommunityIcons
+                                <Icons.MaterialCommunityIcons
                                     name="check-decagram"
                                     size={32}
                                     color={colors.primary}
@@ -175,7 +158,7 @@ export default function TechnicianHome() {
                                     </View>
 
                                     <View style={styles.metaRow}>
-                                        <MaterialCommunityIcons
+                                        <Icons.MaterialCommunityIcons
                                             name="map-marker-outline"
                                             size={15}
                                             color={colors.primary}
@@ -262,6 +245,7 @@ const styles = StyleSheet.create({
     headerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
     roleLabel: { fontSize: 13, color: colors.softText, fontWeight: "600" },
     userName: { fontSize: 22, fontWeight: "800", color: colors.text },
+
     iconCircle: {
         width: 44,
         height: 44,
@@ -273,6 +257,7 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     badge: {
         position: "absolute",
         top: -2,
@@ -285,8 +270,10 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingHorizontal: 4,
     },
+
     badgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
     statsRow: { flexDirection: "row", gap: 10 },
+
     statCard: {
         flex: 1,
         backgroundColor: colors.card,
@@ -297,16 +284,20 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     statNum: { fontSize: 22, fontWeight: "800", color: colors.primary },
     statLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
     section: { gap: 12 },
+
     sectionHeader: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
     },
+
     sectionTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
     viewAll: { fontSize: 13, fontWeight: "700", color: colors.primary },
+
     emptyCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -316,12 +307,14 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     emptyText: {
         color: colors.muted,
         fontSize: 13,
         textAlign: "center",
         lineHeight: 19,
     },
+
     jobCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -331,17 +324,20 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     jobTop: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
         gap: 8,
     },
+
     jobTitle: { fontSize: 15, fontWeight: "700", color: colors.text, flex: 1 },
     jobPrice: { fontSize: 15, fontWeight: "800", color: colors.primary },
     metaRow: { flexDirection: "row", alignItems: "flex-start", gap: 5 },
     jobMeta: { flex: 1, fontSize: 13, color: colors.muted, lineHeight: 18 },
     actionRow: { flexDirection: "row", gap: 10, marginTop: 6 },
+
     declineOutlineBtn: {
         flex: 1,
         paddingVertical: 11,
@@ -349,11 +345,13 @@ const styles = StyleSheet.create({
         backgroundColor: colors.soft,
         alignItems: "center",
     },
+
     declineOutlineText: {
         fontSize: 13,
         fontWeight: "700",
         color: colors.primary,
     },
+
     acceptBtn: {
         flex: 1,
         paddingVertical: 11,
@@ -361,13 +359,16 @@ const styles = StyleSheet.create({
         backgroundColor: colors.primary,
         alignItems: "center",
     },
+
     acceptBtnText: { fontSize: 13, fontWeight: "700", color: colors.onPrimary },
+
     activeBadge: {
         backgroundColor: colors.soft,
         paddingHorizontal: 10,
         paddingVertical: 3,
         borderRadius: 999,
     },
+
     activeBadgeText: {
         fontSize: 10,
         fontWeight: "800",

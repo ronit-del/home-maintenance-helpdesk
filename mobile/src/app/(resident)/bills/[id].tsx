@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { Button, ErrorText, Field, cardShadow, colors, radius } from "@/components/ui";
 import { formatCurrency, type PaymentMethod } from "@/lib/types";
 import { errorMessage } from "@/services";
@@ -91,7 +90,7 @@ export default function BillDetailScreen() {
             <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
                 <View style={styles.topBar}>
                     <Pressable onPress={() => router.back()} style={styles.roundBtn}>
-                        <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
+                        <Icons.MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
                     </Pressable>
                     <Text style={styles.headerTitle}>Invoice #{billId}</Text>
                     <View style={{ width: 40 }} />
@@ -104,7 +103,7 @@ export default function BillDetailScreen() {
                         <>
                             {justPaid && (
                                 <View style={styles.successBanner}>
-                                    <MaterialCommunityIcons
+                                    <Icons.MaterialCommunityIcons
                                         name="check-circle"
                                         size={22}
                                         color={colors.primary}
@@ -285,7 +284,7 @@ export default function BillDetailScreen() {
                                                         active && styles.methodCardActive,
                                                     ]}
                                                 >
-                                                    <MaterialCommunityIcons
+                                                    <Icons.MaterialCommunityIcons
                                                         name={m.icon as any}
                                                         size={22}
                                                         color={active ? colors.primary : colors.muted}
@@ -361,7 +360,7 @@ export default function BillDetailScreen() {
                                 </View>
                             ) : (
                                 <View style={styles.receiptCard}>
-                                    <MaterialCommunityIcons
+                                    <Icons.MaterialCommunityIcons
                                         name="shield-check"
                                         size={22}
                                         color={colors.primary}
@@ -396,6 +395,7 @@ export default function BillDetailScreen() {
 
 const styles = StyleSheet.create({
     topGradient: { position: "absolute", top: 0, left: 0, right: 0, height: 240 },
+
     topBar: {
         flexDirection: "row",
         alignItems: "center",
@@ -403,6 +403,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingVertical: 12,
     },
+
     roundBtn: {
         width: 40,
         height: 40,
@@ -414,8 +415,10 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     headerTitle: { fontSize: 18, fontWeight: "700", color: colors.text },
     scrollContent: { padding: 20, gap: 14, paddingBottom: 48 },
+
     successBanner: {
         flexDirection: "row",
         alignItems: "center",
@@ -426,7 +429,9 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: "#A7F3D0",
     },
+
     successText: { flex: 1, fontSize: 13, fontWeight: "600", color: "#065F46" },
+
     heroCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -437,12 +442,14 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999 },
     badgePending: { backgroundColor: "#FEF3C7" },
     badgePaid: { backgroundColor: colors.soft },
     badgeText: { fontSize: 11, fontWeight: "800" },
     heroAmount: { fontSize: 32, fontWeight: "800", color: colors.text },
     heroSub: { fontSize: 13, color: colors.muted },
+
     card: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -452,6 +459,7 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     sectionTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
     subGroupTitle: { fontSize: 12, fontWeight: "700", color: colors.muted, marginTop: 4 },
     notesText: { fontSize: 13, color: colors.muted, lineHeight: 20 },
@@ -461,6 +469,7 @@ const styles = StyleSheet.create({
     divider: { height: 1, backgroundColor: colors.border, marginVertical: 2 },
     boldLabel: { fontSize: 15, fontWeight: "700", color: colors.text },
     boldVal: { fontSize: 16, fontWeight: "800", color: colors.text },
+
     balanceStrip: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -469,9 +478,11 @@ const styles = StyleSheet.create({
         padding: 12,
         borderRadius: 12,
     },
+
     balanceLabel: { fontSize: 14, fontWeight: "700", color: colors.primary },
     balanceVal: { fontSize: 18, fontWeight: "800", color: colors.primary },
     toggleRow: { flexDirection: "row", gap: 8 },
+
     togglePill: {
         flex: 1,
         paddingVertical: 9,
@@ -481,12 +492,15 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         alignItems: "center",
     },
+
     togglePillActive: {
         backgroundColor: colors.primary,
         borderColor: colors.primary,
     },
+
     toggleText: { fontSize: 12, fontWeight: "700", color: colors.text },
     methodGrid: { flexDirection: "row", gap: 8 },
+
     methodCard: {
         flex: 1,
         paddingVertical: 12,
@@ -497,11 +511,14 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 4,
     },
+
     methodCardActive: {
         borderColor: colors.primary,
         backgroundColor: "#F0FDF9",
     },
+
     methodCardText: { fontSize: 12, fontWeight: "700", color: colors.text },
+
     gatewayBox: {
         backgroundColor: colors.background,
         borderRadius: 14,
@@ -510,14 +527,17 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     upiIdRow: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
     },
+
     upiLabel: { fontSize: 13, fontWeight: "700", color: colors.text },
     copyLink: { fontSize: 13, fontWeight: "700", color: colors.primary },
     qrHint: { fontSize: 12, fontWeight: "600", color: colors.muted, textAlign: "center" },
+
     qrFrame: {
         padding: 12,
         backgroundColor: "#FFFFFF",
@@ -525,6 +545,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     receiptCard: {
         flexDirection: "row",
         alignItems: "center",
@@ -535,6 +556,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     receiptTitle: { fontSize: 14, fontWeight: "700", color: colors.primary },
     receiptSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
 });

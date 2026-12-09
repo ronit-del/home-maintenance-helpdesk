@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertCircle, LoaderCircle, Search } from "lucide-react";
+import * as Icons from "lucide-react";
 
 export function PageHeader({
     title,
@@ -38,7 +38,7 @@ export function SearchField({
 }) {
     return (
         <label className="relative block min-w-0 flex-1 sm:max-w-xs">
-            <Search aria-hidden="true" size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
+            <Icons.Search aria-hidden="true" size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
             <input
                 type="search"
                 value={value}
@@ -54,7 +54,7 @@ export function SearchField({
 export function LoadingState({ label }: { label: string }) {
     return (
         <div className="panel flex min-h-56 flex-col items-center justify-center gap-3 p-8 text-center">
-            <LoaderCircle aria-hidden="true" className="animate-spin text-brand" size={25} />
+            <Icons.LoaderCircle aria-hidden="true" className="animate-spin text-brand" size={25} />
             <p className="text-sm text-ink-muted">{label}</p>
         </div>
     );
@@ -64,7 +64,7 @@ export function EmptyState({ title, description }: { title: string; description:
     return (
         <div className="flex min-h-44 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
             <div className="mb-1 grid size-11 place-items-center rounded-2xl border border-line bg-surface-raised text-ink-muted">
-                <AlertCircle aria-hidden="true" size={19} />
+                <Icons.AlertCircle aria-hidden="true" size={19} />
             </div>
             <h3 className="text-sm font-semibold text-ink">{title}</h3>
             <p className="max-w-sm text-xs leading-5 text-ink-muted">{description}</p>

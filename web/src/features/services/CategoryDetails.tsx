@@ -1,16 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-    ArrowLeft,
-    CirclePlus,
-    Edit,
-    PackagePlus,
-    Plus,
-    Save,
-    Shapes,
-    Trash2,
-    Wrench,
-    X,
-} from "lucide-react";
+import * as Icons from "lucide-react";
 import { useState, type FormEvent, type MouseEvent } from "react";
 import {
     Link,
@@ -204,7 +193,7 @@ export function CategoryDetails() {
                     to="/services"
                     className="inline-flex items-center gap-2 text-xs font-semibold text-ink-muted no-underline hover:text-brand"
                 >
-                    <ArrowLeft size={15} /> Service management
+                    <Icons.ArrowLeft size={15} /> Service management
                 </Link>
                 <Panel>
                     <EmptyState
@@ -408,7 +397,7 @@ export function CategoryDetails() {
                         setEditingAddon(null);
                     }}
                 >
-                    <X size={15} /> Cancel
+                    <Icons.X size={15} /> Cancel
                 </button>
                 <button
                     type="submit"
@@ -417,7 +406,7 @@ export function CategoryDetails() {
                         createAddonMutation.isPending || updateAddonMutation.isPending
                     }
                 >
-                    <Save size={15} />{" "}
+                    <Icons.Save size={15} />{" "}
                     {addon
                         ? updateAddonMutation.isPending
                             ? "Saving…"
@@ -442,7 +431,7 @@ export function CategoryDetails() {
             ) : (
                 <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:p-4">
                     <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-surface-raised text-brand">
-                        <PackagePlus size={16} />
+                        <Icons.PackagePlus size={16} />
                     </span>
                     <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -470,7 +459,7 @@ export function CategoryDetails() {
                                 setAddonFormTarget(null);
                             }}
                         >
-                            <Edit size={13} />
+                            <Icons.Edit size={13} />
                         </button>
                         <button
                             className="btn-danger !size-8 !min-h-8 !p-0 text-negative"
@@ -482,7 +471,7 @@ export function CategoryDetails() {
                                 deleteAddonMutation.mutate(addon.id)
                             }
                         >
-                            <Trash2 size={13} />
+                            <Icons.Trash2 size={13} />
                         </button>
                     </div>
                 </div>
@@ -586,7 +575,7 @@ export function CategoryDetails() {
                         setEditingSubcategory(null);
                     }}
                 >
-                    <X size={15} /> Cancel
+                    <Icons.X size={15} /> Cancel
                 </button>
                 <button
                     type="submit"
@@ -596,7 +585,7 @@ export function CategoryDetails() {
                         updateSubcategoryMutation.isPending
                     }
                 >
-                    <Save size={15} />{" "}
+                    <Icons.Save size={15} />{" "}
                     {subcategory
                         ? updateSubcategoryMutation.isPending
                             ? "Saving…"
@@ -616,7 +605,7 @@ export function CategoryDetails() {
                 description="Manage the services in this category, then add optional extras inside each service."
                 actions={
                     <Link to="/services" className="btn-secondary no-underline">
-                        <ArrowLeft size={15} /> All categories
+                        <Icons.ArrowLeft size={15} /> All categories
                     </Link>
                 }
             />
@@ -653,7 +642,7 @@ export function CategoryDetails() {
                     </div>
                     <div className="flex shrink-0 gap-2">
                         <button className="btn-secondary" onClick={toggleCategoryEditor}>
-                            {showCategoryEdit ? <X size={15} /> : <Edit size={15} />}
+                            {showCategoryEdit ? <Icons.X size={15} /> : <Icons.Edit size={15} />}
                             {showCategoryEdit ? "Close edit" : "Edit category"}
                         </button>
                         <button
@@ -667,7 +656,7 @@ export function CategoryDetails() {
                                 ) && deleteCategoryMutation.mutate()
                             }
                         >
-                            <Trash2 size={15} />
+                            <Icons.Trash2 size={15} />
                         </button>
                     </div>
                 </div>
@@ -731,7 +720,7 @@ export function CategoryDetails() {
                                 type="submit"
                                 disabled={updateCategoryMutation.isPending}
                             >
-                                <Save size={15} />
+                                <Icons.Save size={15} />
                                 {updateCategoryMutation.isPending ? "Saving…" : "Save category"}
                             </button>
                         </div>
@@ -782,7 +771,7 @@ export function CategoryDetails() {
                         setEditingSubcategory(null);
                     }}
                 >
-                    {showSubForm ? <X size={15} /> : <Plus size={15} />}
+                    {showSubForm ? <Icons.X size={15} /> : <Icons.Plus size={15} />}
                     {showSubForm ? "Close form" : "Add subcategory"}
                 </button>
             </div>
@@ -791,7 +780,7 @@ export function CategoryDetails() {
                 <Panel className="space-y-4 p-4 sm:p-5">
                     <div className="flex items-center gap-2">
                         <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand">
-                            <CirclePlus size={16} />
+                            <Icons.CirclePlus size={16} />
                         </span>
                         <div>
                             <h3 className="text-xs font-semibold text-ink">
@@ -826,7 +815,7 @@ export function CategoryDetails() {
                             >
                                 <summary className="flex cursor-pointer list-none items-center gap-3 p-4 sm:px-5 sm:py-4 [&::-webkit-details-marker]:hidden">
                                     <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-canvas text-brand">
-                                        <Wrench size={17} />
+                                        <Icons.Wrench size={17} />
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="flex flex-wrap items-center gap-2">
@@ -861,7 +850,7 @@ export function CategoryDetails() {
                                                 openSubcategoryEditor(event, subcategory.id)
                                             }
                                         >
-                                            <Edit size={13} />
+                                            <Icons.Edit size={13} />
                                         </button>
                                         <button
                                             type="button"
@@ -875,7 +864,7 @@ export function CategoryDetails() {
                                                 ) && deleteSubcategoryMutation.mutate(subcategory.id)
                                             }
                                         >
-                                            <Trash2 size={13} />
+                                            <Icons.Trash2 size={13} />
                                         </button>
                                     </span>
                                 </summary>
@@ -894,7 +883,7 @@ export function CategoryDetails() {
                                                     openSubcategoryEditor(event, subcategory.id)
                                                 }
                                             >
-                                                <Edit size={13} />
+                                                <Icons.Edit size={13} />
                                             </button>
                                             <button
                                                 type="button"
@@ -906,7 +895,7 @@ export function CategoryDetails() {
                                                     ) && deleteSubcategoryMutation.mutate(subcategory.id)
                                                 }
                                             >
-                                                <Trash2 size={13} />
+                                                <Icons.Trash2 size={13} />
                                             </button>
                                         </div>
                                     </div>
@@ -917,7 +906,7 @@ export function CategoryDetails() {
                                     )}
                                     <div className="mb-3 flex items-center justify-between gap-3">
                                         <h4 className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.1em] text-ink-muted">
-                                            <PackagePlus size={13} className="text-brand" /> Add-ons{" "}
+                                            <Icons.PackagePlus size={13} className="text-brand" /> Add-ons{" "}
                                             <span className="rounded-full bg-white/5 px-1.5 py-0.5 text-[8px]">
                                                 {relatedAddons.length}
                                             </span>
@@ -931,7 +920,7 @@ export function CategoryDetails() {
                                                 setEditingAddon(null);
                                             }}
                                         >
-                                            {isAddingAddon ? <X size={15} /> : <Plus size={15} />}
+                                            {isAddingAddon ? <Icons.X size={15} /> : <Icons.Plus size={15} />}
                                             {isAddingAddon ? "Close form" : "Add add-on"}
                                         </button>
                                     </div>
@@ -965,7 +954,7 @@ export function CategoryDetails() {
                 <Panel className="overflow-hidden">
                     <div className="flex items-start gap-3 border-b border-line p-4 sm:p-5">
                         <span className="grid size-9 place-items-center rounded-xl border border-line bg-canvas text-ink-muted">
-                            <Shapes size={16} />
+                            <Icons.Shapes size={16} />
                         </span>
                         <div>
                             <h3 className="text-xs font-semibold text-ink">
@@ -990,7 +979,7 @@ export function CategoryDetails() {
                                     setEditingAddon(null);
                                 }}
                             >
-                                <Plus size={15} /> Add category-level extra
+                                <Icons.Plus size={15} /> Add category-level extra
                             </button>
                         )}
                     </div>

@@ -1,16 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import {
-    ArrowUpRight,
-    ChevronLeft,
-    ChevronRight,
-    Edit,
-    Eye,
-    Layers3,
-    Plus,
-    Trash2,
-    WrenchIcon,
-} from "lucide-react";
+import * as Icons from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { catalogApi, errorMessage } from "../../api";
 import {
@@ -134,7 +124,7 @@ export function ServicesCatalog() {
                 description="Organize the services customers can book. Create a category, then its subcategories and add-ons."
                 actions={
                     <Link to="/services/new" className="btn-primary no-underline">
-                        <WrenchIcon size={15} /> Add category
+                        <Icons.WrenchIcon size={15} /> Add category
                     </Link>
                 }
             />
@@ -146,21 +136,21 @@ export function ServicesCatalog() {
                         value: categories.length,
                         active: counts.active,
                         inactive: counts.inactive,
-                        icon: Layers3,
+                        icon: Icons.Layers3,
                     },
                     {
                         label: "Subcategories",
                         value: counts.subcategories,
                         active: counts.activeSubcategories,
                         inactive: counts.subcategories - counts.activeSubcategories,
-                        icon: Layers3,
+                        icon: Icons.Layers3,
                     },
                     {
                         label: "Available add-ons",
                         value: counts.addons,
                         active: counts.activeAddons,
                         inactive: counts.addons - counts.activeAddons,
-                        icon: Plus,
+                        icon: Icons.Plus,
                     },
                 ].map(({ label, value, active, inactive, icon: Icon }) => (
                     <article
@@ -247,7 +237,7 @@ export function ServicesCatalog() {
                             />
                             <div className="flex justify-center pb-5">
                                 <Link to="/services/new" className="btn-primary no-underline">
-                                    <Plus size={15} /> Add your first category
+                                    <Icons.Plus size={15} /> Add your first category
                                 </Link>
                             </div>
                         </div>
@@ -316,7 +306,7 @@ export function ServicesCatalog() {
                                                         title="View category"
                                                         aria-label={`View ${category.name}`}
                                                     >
-                                                        <Eye size={15} />
+                                                        <Icons.Eye size={15} />
                                                     </button>
                                                     <button
                                                         onClick={() => navigate(`/services/${category.id}/?edit=${category.id}`)}
@@ -324,7 +314,7 @@ export function ServicesCatalog() {
                                                         title="Open category management"
                                                         aria-label={`Manage ${category.name}`}
                                                     >
-                                                        <Edit size={15} />
+                                                        <Icons.Edit size={15} />
                                                     </button>
                                                     <button
                                                         onClick={() => removeCategory(category)}
@@ -333,7 +323,7 @@ export function ServicesCatalog() {
                                                         title="Delete category"
                                                         aria-label={`Delete ${category.name}`}
                                                     >
-                                                        <Trash2 size={15} />
+                                                        <Icons.Trash2 size={15} />
                                                     </button>
                                                 </div>
                                             </td>
@@ -379,7 +369,7 @@ export function ServicesCatalog() {
                                                 className="btn-secondary !size-8 !min-h-8 !p-0"
                                                 aria-label={`Edit ${category.name}`}
                                             >
-                                                <Edit size={14} />
+                                                <Icons.Edit size={14} />
                                             </button>
                                             <button
                                                 onClick={() => removeCategory(category)}
@@ -387,13 +377,13 @@ export function ServicesCatalog() {
                                                 className="btn-danger !size-8 !min-h-8 !p-0 text-negative"
                                                 aria-label={`Delete ${category.name}`}
                                             >
-                                                <Trash2 size={14} />
+                                                <Icons.Trash2 size={14} />
                                             </button>
                                             <Link
                                                 to={`/services/${category.id}`}
                                                 className="btn-secondary no-underline"
                                             >
-                                                <ArrowUpRight size={15} /> Manage
+                                                <Icons.ArrowUpRight size={15} /> Manage
                                             </Link>
                                         </div>
                                     </div>
@@ -416,7 +406,7 @@ export function ServicesCatalog() {
                             onClick={() => setPage((value) => Math.max(1, value - 1))}
                             aria-label="Previous page"
                         >
-                            <ChevronLeft size={14} />
+                            <Icons.ChevronLeft size={14} />
                         </button>
                         <span className="text-[10px] text-ink-muted">
                             {page} / {pageCount}
@@ -427,7 +417,7 @@ export function ServicesCatalog() {
                             onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
                             aria-label="Next page"
                         >
-                            <ChevronRight size={14} />
+                            <Icons.ChevronRight size={14} />
                         </button>
                     </div>
                 </div>

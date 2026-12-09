@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -143,7 +143,7 @@ export default function ResidentHome() {
                             onPress={() => router.push("/(resident)/(tabs)/requests")}
                             style={({ pressed }) => [styles.iconCircle, pressed && styles.pressed]}
                         >
-                            <MaterialCommunityIcons name="bell-outline" size={21} color={colors.text} />
+                            <Icons.MaterialCommunityIcons name="bell-outline" size={21} color={colors.text} />
                             {activeCount > 0 && <View style={styles.notificationDot} />}
                         </Pressable>
                         <Pressable
@@ -157,7 +157,7 @@ export default function ResidentHome() {
 
                     <Animated.View entering={SEARCH_ENTRY} style={styles.searchRow}>
                         <View style={styles.searchInputWrap}>
-                            <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
+                            <Icons.MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
                             <TextInput
                                 accessibilityLabel="Search home services"
                                 value={searchQuery}
@@ -169,7 +169,7 @@ export default function ResidentHome() {
                             />
                             {searchQuery.length > 0 && (
                                 <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
-                                    <MaterialCommunityIcons name="close-circle" size={18} color={colors.muted} />
+                                    <Icons.MaterialCommunityIcons name="close-circle" size={18} color={colors.muted} />
                                 </Pressable>
                             )}
                         </View>
@@ -186,7 +186,7 @@ export default function ResidentHome() {
                             <View style={styles.heroOrbSmall} />
                             <View style={styles.heroCopy}>
                                 <View style={styles.heroEyebrow}>
-                                    <MaterialCommunityIcons name="shield-check" size={14} color="#C9F0DD" />
+                                    <Icons.MaterialCommunityIcons name="shield-check" size={14} color="#C9F0DD" />
                                     <Text style={styles.heroEyebrowText}>Trusted home care</Text>
                                 </View>
                                 <Text style={styles.heroTitle}>A better day{`\n`}starts at home.</Text>
@@ -200,13 +200,13 @@ export default function ResidentHome() {
                                     style={({ pressed }) => [styles.heroButton, pressed && styles.pressed, categories.length === 0 && styles.dimmed]}
                                 >
                                     <Text style={styles.heroButtonText}>Explore services</Text>
-                                    <MaterialCommunityIcons name="arrow-right" size={17} color={colors.primaryDark} />
+                                    <Icons.MaterialCommunityIcons name="arrow-right" size={17} color={colors.primaryDark} />
                                 </Pressable>
                             </View>
                             <View style={styles.heroIllustration}>
-                                <MaterialCommunityIcons name="home-heart" size={72} color="#D9F3E6" />
+                                <Icons.MaterialCommunityIcons name="home-heart" size={72} color="#D9F3E6" />
                                 <View style={styles.heroToolBadge}>
-                                    <MaterialCommunityIcons name="hammer-wrench" size={19} color={colors.primaryDark} />
+                                    <Icons.MaterialCommunityIcons name="hammer-wrench" size={19} color={colors.primaryDark} />
                                 </View>
                             </View>
                         </LinearGradient>
@@ -215,7 +215,7 @@ export default function ResidentHome() {
                     <View style={styles.metricsRow}>
                         <Animated.View entering={METRIC_ENTRIES[0]} style={styles.metricCard}>
                             <View style={[styles.metricIcon, { backgroundColor: "#EAF1FF" }]}>
-                                <MaterialCommunityIcons name="progress-clock" size={19} color="#3459A8" />
+                                <Icons.MaterialCommunityIcons name="progress-clock" size={19} color="#3459A8" />
                             </View>
                             {requestsLoading ? (
                                 <Skeleton width={42} height={23} />
@@ -226,7 +226,7 @@ export default function ResidentHome() {
                         </Animated.View>
                         <Animated.View entering={METRIC_ENTRIES[1]} style={styles.metricCard}>
                             <View style={[styles.metricIcon, { backgroundColor: colors.soft }]}>
-                                <MaterialCommunityIcons name="check-circle-outline" size={19} color={colors.primary} />
+                                <Icons.MaterialCommunityIcons name="check-circle-outline" size={19} color={colors.primary} />
                             </View>
                             {requestsLoading ? (
                                 <Skeleton width={42} height={23} />
@@ -317,7 +317,7 @@ export default function ResidentHome() {
                                     style={({ pressed }) => [styles.categoryCard, pressed && styles.pressed]}
                                 >
                                     <View style={styles.allCategoriesIcon}>
-                                        <MaterialCommunityIcons name="view-grid-outline" size={22} color={colors.primary} />
+                                        <Icons.MaterialCommunityIcons name="view-grid-outline" size={22} color={colors.primary} />
                                     </View>
                                     <Text style={styles.categoryLabel}>All services</Text>
                                 </Pressable>
@@ -332,13 +332,13 @@ export default function ResidentHome() {
                             style={({ pressed }) => [styles.quickActionCard, pressed && styles.pressed]}
                         >
                             <View style={styles.quickActionIcon}>
-                                <MaterialCommunityIcons name="clipboard-plus-outline" size={21} color={colors.primary} />
+                                <Icons.MaterialCommunityIcons name="clipboard-plus-outline" size={21} color={colors.primary} />
                             </View>
                             <View style={styles.quickActionCopy}>
                                 <Text style={styles.quickActionTitle}>Create a request</Text>
                                 <Text style={styles.quickActionSubtitle}>Something needs attention?</Text>
                             </View>
-                            <MaterialCommunityIcons name="chevron-right" size={21} color={colors.muted} />
+                            <Icons.MaterialCommunityIcons name="chevron-right" size={21} color={colors.muted} />
                         </Pressable>
                     </View>
 
@@ -397,7 +397,7 @@ export default function ResidentHome() {
                                             </Text>
                                         </View>
                                         <View style={styles.serviceArrow}>
-                                            <MaterialCommunityIcons name="arrow-up-right" size={17} color={colors.primary} />
+                                            <Icons.MaterialCommunityIcons name="arrow-up-right" size={17} color={colors.primary} />
                                         </View>
                                     </Pressable>
                                 </Animated.View>
@@ -419,7 +419,7 @@ export default function ResidentHome() {
                             <ErrorText>{errorMessage(requestsError)}</ErrorText>
                         ) : recentRequests.length === 0 ? (
                             <View style={styles.emptyActivity}>
-                                <MaterialCommunityIcons name="clipboard-text-outline" size={22} color={colors.muted} />
+                                <Icons.MaterialCommunityIcons name="clipboard-text-outline" size={22} color={colors.muted} />
                                 <Text style={styles.emptyActivityText}>Your service requests will appear here.</Text>
                             </View>
                         ) : (
@@ -435,7 +435,7 @@ export default function ResidentHome() {
                                         style={({ pressed }) => [styles.activityCard, pressed && styles.pressed]}
                                     >
                                         <View style={styles.activityLeading}>
-                                            <MaterialCommunityIcons name={categoryIcon(request.category)} size={20} color={colors.primary} />
+                                            <Icons.MaterialCommunityIcons name={categoryIcon(request.category)} size={20} color={colors.primary} />
                                         </View>
                                         <View style={styles.activityCopy}>
                                             <Text numberOfLines={1} style={styles.activityTitle}>{request.title}</Text>
@@ -443,7 +443,7 @@ export default function ResidentHome() {
                                                 {request.category.name} · {new Date(request.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                                             </Text>
                                         </View>
-                                        <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+                                        <Icons.MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
                                     </Pressable>
                                 </Animated.View>
                             ))
@@ -458,6 +458,7 @@ export default function ResidentHome() {
 const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     safeArea: { flex: 1 },
+
     topGradient: {
         position: "absolute",
         top: 0,
@@ -465,17 +466,20 @@ const styles = StyleSheet.create({
         right: 0,
         height: 330,
     },
+
     scrollContent: {
         paddingHorizontal: spacing.xl,
         paddingTop: spacing.md,
         paddingBottom: 126,
         gap: 22,
     },
+
     headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
     headerCopy: { flex: 1 },
     greetingLabel: { fontSize: 13, fontWeight: "600", color: colors.muted },
     userName: { marginTop: 1, fontSize: 25, lineHeight: 31, fontWeight: "800", letterSpacing: -0.5, color: colors.text },
     headerHint: { fontSize: 12, marginTop: 2, color: colors.muted },
+
     iconCircle: {
         width: 42, height: 42, borderRadius: 16,
         backgroundColor: colors.card,
@@ -483,13 +487,16 @@ const styles = StyleSheet.create({
         borderWidth: 1, borderColor: colors.border,
         ...cardShadow,
     },
+
     notificationDot: {
         position: "absolute", top: 8, right: 8,
         width: 7, height: 7, borderRadius: 4,
         backgroundColor: colors.danger,
         borderWidth: 1, borderColor: colors.card,
     },
+
     searchRow: { flexDirection: "row" },
+
     searchInputWrap: {
         flex: 1,
         flexDirection: "row",
@@ -503,7 +510,9 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         ...cardShadow,
     },
+
     searchInput: { flex: 1, minWidth: 0, fontSize: 14, color: colors.text },
+
     heroCard: {
         minHeight: 206,
         borderRadius: 26,
@@ -513,11 +522,13 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         ...cardShadow,
     },
+
     heroCopy: { zIndex: 2, maxWidth: "68%", gap: 8 },
     heroEyebrow: { flexDirection: "row", alignItems: "center", gap: 6 },
     heroEyebrowText: { color: "#C9F0DD", fontSize: 11, fontWeight: "700", letterSpacing: 0.5 },
     heroTitle: { color: "#FFFFFF", fontSize: 23, lineHeight: 28, fontWeight: "800", letterSpacing: -0.4 },
     heroSubtitle: { color: "#D2E8DE", fontSize: 12, lineHeight: 17, maxWidth: 210 },
+
     heroButton: {
         alignSelf: "flex-start",
         flexDirection: "row",
@@ -529,7 +540,9 @@ const styles = StyleSheet.create({
         borderRadius: 13,
         backgroundColor: "#FFFFFF",
     },
+
     heroButtonText: { color: colors.primaryDark, fontSize: 12, fontWeight: "800" },
+
     heroIllustration: {
         position: "absolute",
         right: 10,
@@ -542,6 +555,7 @@ const styles = StyleSheet.create({
         backgroundColor: "rgba(255,255,255,0.12)",
         transform: [{ rotate: "6deg" }],
     },
+
     heroToolBadge: {
         position: "absolute",
         right: -3,
@@ -554,15 +568,19 @@ const styles = StyleSheet.create({
         backgroundColor: "#FFFFFF",
         transform: [{ rotate: "-6deg" }],
     },
+
     heroOrbLarge: {
         position: "absolute", width: 210, height: 210, borderRadius: 105,
         top: -110, right: -25, backgroundColor: "rgba(255,255,255,0.055)",
     },
+
     heroOrbSmall: {
         position: "absolute", width: 95, height: 95, borderRadius: 48,
         bottom: -52, right: 95, backgroundColor: "rgba(255,255,255,0.07)",
     },
+
     metricsRow: { flexDirection: "row", gap: 12 },
+
     metricCard: {
         flex: 1,
         minHeight: 116,
@@ -574,12 +592,15 @@ const styles = StyleSheet.create({
         gap: 6,
         ...cardShadow,
     },
+
     metricIcon: {
         width: 34, height: 34, borderRadius: 12,
         alignItems: "center", justifyContent: "center",
     },
+
     metricValue: { color: colors.text, fontSize: 21, lineHeight: 24, fontWeight: "800" },
     metricLabel: { color: colors.muted, fontSize: 11, fontWeight: "600" },
+
     activitySummary: {
         padding: 16,
         borderRadius: 20,
@@ -589,6 +610,7 @@ const styles = StyleSheet.create({
         gap: 12,
         ...cardShadow,
     },
+
     summaryHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     summaryTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
     summaryCount: { color: colors.muted, fontSize: 12, fontWeight: "600" },
@@ -603,6 +625,7 @@ const styles = StyleSheet.create({
     section: { gap: 13 },
     categoryGrid: { flexDirection: "row", gap: 9 },
     categoryItem: { flex: 1 },
+
     categoryCard: {
         minHeight: 98,
         flex: 1,
@@ -617,12 +640,15 @@ const styles = StyleSheet.create({
         backgroundColor: colors.card,
         ...cardShadow,
     },
+
     allCategoriesIcon: {
         width: 48, height: 48, borderRadius: 16,
         backgroundColor: colors.soft,
         alignItems: "center", justifyContent: "center",
     },
+
     categoryLabel: { color: colors.text, fontSize: 10, fontWeight: "700", textAlign: "center" },
+
     categorySkeleton: {
         flex: 1,
         minHeight: 98,
@@ -635,59 +661,74 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     quickActions: { gap: 10 },
+
     quickActionCard: {
         flexDirection: "row", alignItems: "center", gap: 12,
         paddingHorizontal: 15, paddingVertical: 14,
         borderRadius: 18, backgroundColor: "#EAF4EF",
         borderWidth: 1, borderColor: "#D9EBE1",
     },
+
     quickActionIcon: {
         width: 40, height: 40, borderRadius: 14,
         alignItems: "center", justifyContent: "center", backgroundColor: colors.card,
     },
+
     quickActionCopy: { flex: 1, gap: 3 },
     quickActionTitle: { color: colors.text, fontSize: 13, fontWeight: "800" },
     quickActionSubtitle: { color: colors.muted, fontSize: 11 },
     serviceSkeleton: { gap: 10 },
+
     serviceSkeletonRow: {
         flexDirection: "row", alignItems: "center", gap: 12,
         padding: 14, borderRadius: 19, backgroundColor: colors.card,
         borderWidth: 1, borderColor: colors.border,
     },
+
     serviceSkeletonCopy: { flex: 1, gap: 9 },
+
     serviceCard: {
         flexDirection: "row", alignItems: "center", gap: 12,
         padding: 13, borderRadius: 20,
         backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
         ...cardShadow,
     },
+
     serviceCopy: { flex: 1, minWidth: 0, gap: 4 },
     serviceTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
     serviceCategory: { color: colors.muted, fontSize: 11 },
     servicePrice: { color: colors.primary, fontSize: 12, fontWeight: "800" },
+
     serviceArrow: {
         width: 30, height: 30, borderRadius: 11,
         backgroundColor: colors.soft, alignItems: "center", justifyContent: "center",
     },
+
     emptyActivity: {
         flexDirection: "row", alignItems: "center", gap: 10,
         padding: 16, borderRadius: 18,
         backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
     },
+
     emptyActivityText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 18 },
+
     activityCard: {
         flexDirection: "row", alignItems: "center", gap: 12,
         padding: 13, borderRadius: 18,
         backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
     },
+
     activityLeading: {
         width: 38, height: 38, borderRadius: 13,
         backgroundColor: colors.soft, alignItems: "center", justifyContent: "center",
     },
+
     activityCopy: { flex: 1, minWidth: 0, gap: 4 },
     activityTitle: { color: colors.text, fontSize: 13, fontWeight: "800" },
     activityMeta: { color: colors.muted, fontSize: 11 },
+
     inlineError: {
         color: colors.danger,
         backgroundColor: "#FDECEA",
@@ -696,6 +737,7 @@ const styles = StyleSheet.create({
         fontSize: 13,
         lineHeight: 18,
     },
+
     pressed: { opacity: 0.88, transform: [{ scale: 0.985 }] },
     dimmed: { opacity: 0.5 },
 });

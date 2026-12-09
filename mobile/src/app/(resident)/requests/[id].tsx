@@ -2,9 +2,25 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Body, Button, Card, ErrorText, Field, Loading, Screen, StatusBadge, Title, colors, radius } from "@/components/ui";
-import { apiClient, errorMessage } from "@/services/api";
-import { formatAddress, formatCurrency, type MaintenanceRequest, type Status } from "@/lib/types";
+import {
+    Body,
+    Button,
+    Card,
+    ErrorText,
+    Field,
+    Loading,
+    Screen,
+    StatusBadge,
+    Title,
+    colors,
+    radius,
+} from "@/components/ui";
+import { errorMessage } from "@/services/api";
+import {
+    formatAddress,
+    formatCurrency,
+    type Status,
+} from "@/lib/types";
 import { requestService } from "@/services";
 
 export default function RequestDetails() {
@@ -30,11 +46,11 @@ export default function RequestDetails() {
 
     const reopenMutation = useMutation({
         mutationFn: (reason: string) =>
-            apiClient.post<MaintenanceRequest>(`/requests/${id}/reopen`, { reason }),
-        onSuccess: (res) => {
+            requestService.reopen(id, reason),
+        onSuccess: (request) => {
             setReopenOpen(false);
             setReopenReason("");
-            queryClient.setQueryData(["requests", id], res.data);
+            queryClient.setQueryData(["requests", id], request);
             queryClient.invalidateQueries({ queryKey: ["requests"] });
         },
     });
@@ -62,7 +78,9 @@ export default function RequestDetails() {
             </Card>
 
             {change.error && <ErrorText>{errorMessage(change.error)}</ErrorText>}
-            {reopenMutation.error && <ErrorText>{errorMessage(reopenMutation.error)}</ErrorText>}
+            {reopenMutation.error && (
+                <ErrorText>{errorMessage(reopenMutation.error)}</ErrorText>
+            )}
 
             {data.status === "open" && (
                 <Button
@@ -125,8 +143,8 @@ export default function RequestDetails() {
                     <View style={styles.modalCard}>
                         <Text style={styles.modalTitle}>Report Post-Service Issue</Text>
                         <Text style={styles.modalSub}>
-                            Within 7 days of completion, you can reopen this ticket under service
-                            warranty at no extra base call-out fee.
+                            Within 7 days of completion, you can reopen this ticket under
+                            service warranty at no extra base call-out fee.
                         </Text>
 
                         <Field
@@ -146,7 +164,9 @@ export default function RequestDetails() {
                                 onPress={() => setReopenOpen(false)}
                                 style={styles.cancelBtn}
                             >
-                                <Text style={{ fontWeight: "700", color: colors.text }}>Cancel</Text>
+                                <Text style={{ fontWeight: "700", color: colors.text }}>
+                                    Cancel
+                                </Text>
                             </Pressable>
                             <Pressable
                                 onPress={() => {
@@ -154,7 +174,9 @@ export default function RequestDetails() {
                                         reopenMutation.mutate(reopenReason.trim());
                                     }
                                 }}
-                                disabled={reopenReason.trim().length < 5 || reopenMutation.isPending}
+                                disabled={
+                                    reopenReason.trim().length < 5 || reopenMutation.isPending
+                                }
                                 style={[
                                     styles.submitBtn,
                                     reopenReason.trim().length < 5 && { opacity: 0.5 },
@@ -179,15 +201,18 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         padding: 20,
     },
+
     modalCard: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
         padding: 20,
         gap: 14,
     },
+
     modalTitle: { fontSize: 18, fontWeight: "800", color: colors.text },
     modalSub: { fontSize: 13, color: colors.muted, lineHeight: 19 },
     modalActions: { flexDirection: "row", gap: 10, marginTop: 4 },
+
     cancelBtn: {
         flex: 1,
         paddingVertical: 12,
@@ -195,6 +220,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.soft,
         alignItems: "center",
     },
+
     submitBtn: {
         flex: 1.4,
         paddingVertical: 12,

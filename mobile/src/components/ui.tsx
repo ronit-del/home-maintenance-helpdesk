@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import {
@@ -138,7 +138,13 @@ export function Body({
     style?: TextStyle;
 }) {
     return (
-        <Text style={[styles.body, { color: muted ? colors.muted : colors.text }, style]}>
+        <Text
+            style={[
+                styles.body,
+                { color: muted ? colors.muted : colors.text },
+                style,
+            ]}
+        >
             {children}
         </Text>
     );
@@ -157,7 +163,10 @@ export function Card({
         <Pressable
             accessibilityRole="button"
             onPress={onPress}
-            style={({ pressed }) => [styles.cardContent, pressed && styles.pressedCard]}
+            style={({ pressed }) => [
+                styles.cardContent,
+                pressed && styles.pressedCard,
+            ]}
         >
             {children}
         </Pressable>
@@ -179,7 +188,11 @@ export function Title({ children }: { children: ReactNode }) {
 export function ErrorText({ children }: { children: ReactNode }) {
     return (
         <View accessibilityRole="alert" style={styles.error}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.danger} />
+            <Icons.MaterialCommunityIcons
+                name="alert-circle-outline"
+                size={18}
+                color={colors.danger}
+            />
             <Text style={styles.errorText}>{children}</Text>
         </View>
     );
@@ -275,7 +288,13 @@ export function StatusBadge({ status }: { status: string }) {
     );
 }
 
-export function Skeleton({ width, height = 14 }: { width: number | `${number}%`; height?: number }) {
+export function Skeleton({
+    width,
+    height = 14,
+}: {
+    width: number | `${number}%`;
+    height?: number;
+}) {
     const animatedStyle = useAnimatedStyle(() => ({
         opacity: withRepeat(
             withSequence(
@@ -295,11 +314,19 @@ export function Skeleton({ width, height = 14 }: { width: number | `${number}%`;
     );
 }
 
-export function Loading({ label = "Getting things ready" }: { label?: string }) {
+export function Loading({
+    label = "Getting things ready",
+}: {
+    label?: string;
+}) {
     return (
         <View style={styles.loading}>
             <Animated.View entering={SHORT_ENTRY} style={styles.loadingMark}>
-                <MaterialCommunityIcons name="home-heart" size={28} color={colors.primary} />
+                <Icons.MaterialCommunityIcons
+                    name="home-heart"
+                    size={28}
+                    color={colors.primary}
+                />
             </Animated.View>
             <Text style={styles.loadingLabel}>{label}</Text>
             <View style={styles.loadingSkeletons}>
@@ -349,7 +376,9 @@ export function Field({
                 ]}
             />
             {error ? (
-                <Text accessibilityRole="alert" style={styles.fieldError}>{error}</Text>
+                <Text accessibilityRole="alert" style={styles.fieldError}>
+                    {error}
+                </Text>
             ) : hint ? (
                 <Text style={styles.fieldHint}>{hint}</Text>
             ) : null}
@@ -374,7 +403,11 @@ export function Button({
 }) {
     const [pressed, setPressed] = useState(false);
     const animatedStyle = useAnimatedStyle(() => ({
-        transform: [{ scale: withSpring(pressed ? 0.975 : 1, { damping: 16, stiffness: 320 }) }],
+        transform: [
+            {
+                scale: withSpring(pressed ? 0.975 : 1, { damping: 16, stiffness: 320 }),
+            },
+        ],
     }));
     const palette = buttonPalettes[variant];
 
@@ -382,7 +415,10 @@ export function Button({
         <Animated.View style={[styles.buttonMotion, animatedStyle]}>
             <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ disabled: Boolean(disabled || loading), busy: Boolean(loading) }}
+                accessibilityState={{
+                    disabled: Boolean(disabled || loading),
+                    busy: Boolean(loading),
+                }}
                 onPress={onPress}
                 onPressIn={() => setPressed(true)}
                 onPressOut={() => setPressed(false)}
@@ -413,7 +449,7 @@ export function EmptyState({
     message,
     action,
 }: {
-    icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
+    icon: ComponentProps<typeof Icons.MaterialCommunityIcons>["name"];
     title: string;
     message: string;
     action?: ReactNode;
@@ -421,7 +457,11 @@ export function EmptyState({
     return (
         <Animated.View entering={CARD_ENTRY} style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-                <MaterialCommunityIcons name={icon} size={30} color={colors.primary} />
+                <Icons.MaterialCommunityIcons
+                    name={icon}
+                    size={30}
+                    color={colors.primary}
+                />
             </View>
             <Text style={styles.emptyTitle}>{title}</Text>
             <Text style={styles.emptyMessage}>{message}</Text>
@@ -430,9 +470,16 @@ export function EmptyState({
     );
 }
 
-const buttonPalettes: Record<ButtonVariant, { background: string; foreground: string; border?: string }> = {
+const buttonPalettes: Record<
+    ButtonVariant,
+    { background: string; foreground: string; border?: string }
+> = {
     primary: { background: colors.primary, foreground: colors.onPrimary },
-    secondary: { background: colors.card, foreground: colors.primary, border: colors.border },
+    secondary: {
+        background: colors.card,
+        foreground: colors.primary,
+        border: colors.border,
+    },
     soft: { background: colors.soft, foreground: colors.softText },
     danger: { background: "#C2413A", foreground: colors.onPrimary },
 };
@@ -440,6 +487,7 @@ const buttonPalettes: Record<ButtonVariant, { background: string; foreground: st
 const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     safeArea: { flex: 1 },
+
     ambientTopGradient: {
         position: "absolute",
         top: 0,
@@ -447,6 +495,7 @@ const styles = StyleSheet.create({
         right: 0,
         height: 300,
     },
+
     screenInner: {
         width: "100%",
         maxWidth: 720,
@@ -456,10 +505,12 @@ const styles = StyleSheet.create({
         paddingBottom: 52,
         gap: spacing.lg,
     },
+
     body: {
         fontSize: 14,
         lineHeight: 21,
     },
+
     card: {
         backgroundColor: colors.card,
         borderRadius: radius.card,
@@ -468,14 +519,17 @@ const styles = StyleSheet.create({
         overflow: "hidden",
         ...cardShadow,
     },
+
     cardContent: {
         padding: 18,
         gap: 10,
     },
+
     pressedCard: {
         opacity: 0.92,
         transform: [{ scale: 0.992 }],
     },
+
     title: {
         fontSize: 26,
         lineHeight: 32,
@@ -483,6 +537,7 @@ const styles = StyleSheet.create({
         letterSpacing: -0.5,
         color: colors.text,
     },
+
     error: {
         flexDirection: "row",
         alignItems: "flex-start",
@@ -492,6 +547,7 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         backgroundColor: "#FDECEA",
     },
+
     errorText: {
         flex: 1,
         color: colors.danger,
@@ -499,6 +555,7 @@ const styles = StyleSheet.create({
         lineHeight: 18,
         fontWeight: "600",
     },
+
     statusBadge: {
         alignSelf: "flex-start",
         flexDirection: "row",
@@ -508,8 +565,10 @@ const styles = StyleSheet.create({
         paddingHorizontal: 11,
         paddingVertical: 7,
     },
+
     statusDot: { width: 6, height: 6, borderRadius: 3 },
     statusText: { fontSize: 12, fontWeight: "700" },
+
     loading: {
         flex: 1,
         alignItems: "center",
@@ -517,6 +576,7 @@ const styles = StyleSheet.create({
         gap: 12,
         backgroundColor: colors.background,
     },
+
     loadingMark: {
         width: 64,
         height: 64,
@@ -525,19 +585,24 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         backgroundColor: colors.soft,
     },
+
     loadingLabel: { color: colors.muted, fontSize: 14, fontWeight: "600" },
     loadingSkeletons: { alignItems: "center", gap: 7, marginTop: 4 },
+
     skeleton: {
         borderRadius: 99,
         backgroundColor: "#DCE8E1",
     },
+
     field: { gap: 7 },
+
     fieldLabel: {
         color: colors.text,
         fontSize: 13,
         lineHeight: 18,
         fontWeight: "700",
     },
+
     input: {
         minHeight: 50,
         backgroundColor: colors.card,
@@ -550,22 +615,35 @@ const styles = StyleSheet.create({
         lineHeight: 20,
         color: colors.text,
     },
+
     inputFocused: {
         borderColor: colors.primary,
         backgroundColor: "#FCFEFD",
     },
+
     inputDisabled: {
         backgroundColor: "#EEF2EF",
         color: colors.muted,
     },
+
     inputError: { borderColor: colors.danger },
+
     multiline: {
         minHeight: 104,
         textAlignVertical: "top",
     },
+
     fieldHint: { fontSize: 12, lineHeight: 17, color: colors.muted },
-    fieldError: { fontSize: 12, lineHeight: 17, color: colors.danger, fontWeight: "600" },
+
+    fieldError: {
+        fontSize: 12,
+        lineHeight: 17,
+        color: colors.danger,
+        fontWeight: "600",
+    },
+
     buttonMotion: { width: "100%" },
+
     button: {
         minHeight: 52,
         borderRadius: radius.button,
@@ -574,20 +652,24 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     buttonDisabled: { opacity: 0.48 },
     buttonPressed: { opacity: 0.9 },
+
     buttonText: {
         fontSize: 15,
         lineHeight: 20,
         fontWeight: "700",
         letterSpacing: 0.1,
     },
+
     emptyState: {
         alignItems: "center",
         paddingHorizontal: 24,
         paddingVertical: 34,
         gap: 10,
     },
+
     emptyIcon: {
         width: 64,
         height: 64,
@@ -597,12 +679,14 @@ const styles = StyleSheet.create({
         backgroundColor: colors.soft,
         marginBottom: 4,
     },
+
     emptyTitle: {
         color: colors.text,
         fontSize: 17,
         fontWeight: "800",
         textAlign: "center",
     },
+
     emptyMessage: {
         color: colors.muted,
         fontSize: 13,

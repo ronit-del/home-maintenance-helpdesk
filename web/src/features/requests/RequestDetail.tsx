@@ -1,17 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-    AlertTriangle,
-    ArrowLeft,
-    BadgeCheck,
-    CalendarClock,
-    CheckCircle2,
-    Clock,
-    MapPin,
-    Phone,
-    Receipt,
-    UserRound,
-    Wrench,
-} from "lucide-react";
+import * as Icons from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { errorMessage, requestsApi, usersApi } from "../../api";
@@ -110,7 +98,7 @@ export function RequestDetail() {
                         </div>
                         <div className="flex gap-2">
                             <Link to="/requests" className="btn-secondary no-underline">
-                                <ArrowLeft size={15} /> Back to requests
+                                <Icons.ArrowLeft size={15} /> Back to requests
                             </Link>
                         </div>
                     </div>
@@ -123,7 +111,7 @@ export function RequestDetail() {
                     role="alert"
                     className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[.08] p-4 text-xs leading-5 text-amber-800"
                 >
-                    <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                    <Icons.AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
                     <div>
                         <strong className="font-bold">7-Day Warranty Reopen Alert:</strong>{" "}
                         {req.reopen_reason || "Resident reported a post-service issue."}
@@ -137,7 +125,7 @@ export function RequestDetail() {
                         <div className="border-b border-line px-5 py-5 sm:px-6">
                             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.13em] text-ink-muted">
                                 <span className="grid size-7 place-items-center rounded-lg bg-brand/10 text-brand">
-                                    <Wrench size={14} />
+                                    <Icons.Wrench size={14} />
                                 </span>
                                 Issue summary
                             </div>
@@ -190,7 +178,7 @@ export function RequestDetail() {
 
                     <Panel className="p-5 sm:p-6">
                         <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-ink">
-                            <MapPin size={16} className="text-brand" /> Service location &
+                            <Icons.MapPin size={16} className="text-brand" /> Service location &
                             contact
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -207,7 +195,7 @@ export function RequestDetail() {
                                     Resident contact
                                 </p>
                                 <p className="mt-2 flex items-center gap-2 text-xs text-ink">
-                                    <Phone size={13} className="text-ink-muted" />
+                                    <Icons.Phone size={13} className="text-ink-muted" />
                                     {req.contact_phone || "No phone number provided"}
                                 </p>
                             </div>
@@ -241,7 +229,7 @@ export function RequestDetail() {
                             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
                                 <div className="flex items-center gap-2 text-sm font-semibold text-ink">
                                     <span className="grid size-7 place-items-center rounded-lg bg-brand/10 text-brand">
-                                        <Receipt size={15} />
+                                        <Icons.Receipt size={15} />
                                     </span>
                                     Invoice #{bill.id} & Payment Settlement
                                 </div>
@@ -253,9 +241,9 @@ export function RequestDetail() {
                                         }`}
                                 >
                                     {isBillPaid ? (
-                                        <CheckCircle2 size={13} />
+                                        <Icons.CheckCircle2 size={13} />
                                     ) : (
-                                        <Clock size={13} />
+                                        <Icons.Clock size={13} />
                                     )}
                                     {isBillPaid
                                         ? "Paid in Full"
@@ -384,7 +372,7 @@ export function RequestDetail() {
                                 <span>Assign technician</span>
                             </label>
                             <div className="relative">
-                                <UserRound
+                                <Icons.UserRound
                                     size={15}
                                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
                                 />
@@ -461,24 +449,24 @@ export function RequestDetail() {
                         <div className="space-y-2 border-t border-line pt-4">
                             {req.accepted_at && (
                                 <div className="flex items-start gap-2 rounded-xl border border-positive/15 bg-positive/[.05] p-3 text-[10px] leading-5 text-positive">
-                                    <BadgeCheck size={15} className="mt-0.5 shrink-0" />
+                                    <Icons.BadgeCheck size={15} className="mt-0.5 shrink-0" />
                                     Accepted on {new Date(req.accepted_at).toLocaleString()}
                                 </div>
                             )}
                             {req.started_at && (
                                 <div className="flex items-center gap-2 text-[10px] text-ink-muted">
-                                    <Wrench size={13} className="text-brand" /> Work started{" "}
+                                    <Icons.Wrench size={13} className="text-brand" /> Work started{" "}
                                     {new Date(req.started_at).toLocaleString()}
                                 </div>
                             )}
                             {req.closed_at && (
                                 <div className="flex items-center gap-2 text-[10px] text-ink-muted">
-                                    <CheckCircle2 size={13} className="text-positive" /> Closed{" "}
+                                    <Icons.CheckCircle2 size={13} className="text-positive" /> Closed{" "}
                                     {new Date(req.closed_at).toLocaleString()}
                                 </div>
                             )}
                             <div className="flex items-center gap-2 text-[10px] text-ink-muted">
-                                <CalendarClock size={14} /> Last updated{" "}
+                                <Icons.CalendarClock size={14} /> Last updated{" "}
                                 {new Date(req.updated_at).toLocaleString()}
                             </div>
                         </div>

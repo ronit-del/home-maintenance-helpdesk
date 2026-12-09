@@ -1,10 +1,17 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, ErrorText, Field, cardShadow, colors, radius } from "@/components/ui";
+import {
+    Button,
+    ErrorText,
+    Field,
+    cardShadow,
+    colors,
+    radius,
+} from "@/components/ui";
 import { errorMessage } from "@/services";
 import { useAuth } from "@/services/auth";
 
@@ -46,7 +53,7 @@ export default function Login() {
                 {/* Top Brand Header */}
                 <View style={styles.topHeader}>
                     <View style={styles.logoBadge}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="hammer-wrench"
                             size={28}
                             color={colors.primary}
@@ -121,7 +128,12 @@ const styles = StyleSheet.create({
         ...cardShadow,
     },
 
-    title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5, color: "#FFFFFF" },
+    title: {
+        fontSize: 30,
+        fontWeight: "800",
+        letterSpacing: -0.5,
+        color: "#FFFFFF",
+    },
     subtitle: { fontSize: 14, color: "#D8EEE4" },
 
     sheet: {

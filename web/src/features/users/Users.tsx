@@ -1,13 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-    ChevronLeft,
-    ChevronRight,
-    MapPin,
-    Pencil,
-    UserPlus,
-    UsersRound,
-    Wrench,
-} from "lucide-react";
+import * as Icons from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { errorMessage, usersApi } from "../../api";
@@ -117,7 +109,7 @@ export function Users() {
             className={`${className} no-underline`}
             aria-label="Edit technician"
         >
-            <Pencil size={14} /> Edit
+            <Icons.Pencil size={14} /> Edit
         </Link>
     );
 
@@ -128,7 +120,7 @@ export function Users() {
                 description="Manage your service network, register technicians, and keep team access up to date."
                 actions={
                     <Link to="/users/technicians/new" className="btn-primary no-underline">
-                        <UserPlus size={15} /> Add technician
+                        <Icons.UserPlus size={15} /> Add technician
                     </Link>
                 }
             />
@@ -141,19 +133,19 @@ export function Users() {
                     {
                         label: "Total people",
                         value: users.length,
-                        icon: UsersRound,
+                        icon: Icons.UsersRound,
                         tone: "text-brand bg-brand/10",
                     },
                     {
                         label: "Technicians",
                         value: technicians,
-                        icon: Wrench,
+                        icon: Icons.Wrench,
                         tone: "text-sky-300 bg-sky-400/10",
                     },
                     {
                         label: "Residents",
                         value: residents,
-                        icon: MapPin,
+                        icon: Icons.MapPin,
                         tone: "text-positive bg-positive/10",
                     },
                 ].map(({ label, value, icon: Icon, tone }) => (
@@ -355,7 +347,7 @@ export function Users() {
                             onClick={() => setPage((value) => Math.max(1, value - 1))}
                             aria-label="Previous page"
                         >
-                            <ChevronLeft size={14} />
+                            <Icons.ChevronLeft size={14} />
                         </button>
                         <span className="text-[10px] text-ink-muted">
                             {page} / {pageCount}
@@ -366,7 +358,7 @@ export function Users() {
                             onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
                             aria-label="Next page"
                         >
-                            <ChevronRight size={14} />
+                            <Icons.ChevronRight size={14} />
                         </button>
                     </div>
                 </div>

@@ -1,10 +1,17 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, ErrorText, Field, cardShadow, colors, radius } from "@/components/ui";
+import {
+    Button,
+    ErrorText,
+    Field,
+    cardShadow,
+    colors,
+    radius,
+} from "@/components/ui";
 import type { AddressInput } from "@/lib/types";
 import { errorMessage } from "@/services";
 import { useAuth } from "@/services/auth";
@@ -67,7 +74,7 @@ export default function Register() {
             <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
                 <View style={styles.topHeader}>
                     <View style={styles.logoBadge}>
-                        <MaterialCommunityIcons
+                        <Icons.MaterialCommunityIcons
                             name="hammer-wrench"
                             size={28}
                             color={colors.primary}
@@ -110,20 +117,30 @@ export default function Register() {
                         <View style={styles.addressHeading}>
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.addressTitle}>Home address</Text>
-                                <Text style={styles.addressHint}>Optional — you can add this later</Text>
+                                <Text style={styles.addressHint}>
+                                    Optional — you can add this later
+                                </Text>
                             </View>
                             <Pressable
                                 accessibilityRole="checkbox"
                                 accessibilityState={{ checked: addAddress }}
                                 onPress={() => setAddAddress((enabled) => !enabled)}
-                                style={[styles.addressToggle, addAddress && styles.addressToggleActive]}
+                                style={[
+                                    styles.addressToggle,
+                                    addAddress && styles.addressToggleActive,
+                                ]}
                             >
-                                <MaterialCommunityIcons
+                                <Icons.MaterialCommunityIcons
                                     name={addAddress ? "check" : "plus"}
                                     size={18}
                                     color={addAddress ? colors.onPrimary : colors.primary}
                                 />
-                                <Text style={[styles.addressToggleText, addAddress && styles.addressToggleTextActive]}>
+                                <Text
+                                    style={[
+                                        styles.addressToggleText,
+                                        addAddress && styles.addressToggleTextActive,
+                                    ]}
+                                >
                                     {addAddress ? "Added" : "Add address"}
                                 </Text>
                             </Pressable>
@@ -231,7 +248,12 @@ const styles = StyleSheet.create({
         ...cardShadow,
     },
 
-    title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5, color: "#FFFFFF" },
+    title: {
+        fontSize: 30,
+        fontWeight: "800",
+        letterSpacing: -0.5,
+        color: "#FFFFFF",
+    },
     subtitle: { fontSize: 14, color: "#D8EEE4" },
 
     sheet: {
@@ -246,6 +268,7 @@ const styles = StyleSheet.create({
         paddingTop: 32,
         gap: 18,
     },
+
     addressSection: {
         gap: 14,
         padding: 16,
@@ -254,13 +277,16 @@ const styles = StyleSheet.create({
         borderRadius: radius.card,
         backgroundColor: colors.card,
     },
+
     addressHeading: {
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
     },
+
     addressTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
     addressHint: { color: colors.muted, fontSize: 12, marginTop: 3 },
+
     addressToggle: {
         flexDirection: "row",
         alignItems: "center",
@@ -271,7 +297,12 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         paddingVertical: 7,
     },
-    addressToggleActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+
+    addressToggleActive: {
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
+    },
+
     addressToggleText: { color: colors.primary, fontSize: 12, fontWeight: "600" },
     addressToggleTextActive: { color: colors.onPrimary },
     addressFields: { gap: 14 },

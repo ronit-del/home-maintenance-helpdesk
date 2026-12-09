@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Plus, X } from "lucide-react";
+import * as Icons from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { catalogApi, errorMessage } from "../../api";
@@ -45,7 +45,7 @@ export function CategoryForm() {
                 description="Start with a clear name and icon. You can add services and their extras next."
                 actions={
                     <Link to="/services" className="btn-secondary no-underline">
-                        <ArrowLeft size={15} /> Back to services
+                        <Icons.ArrowLeft size={15} /> Back to services
                     </Link>
                 }
             />
@@ -77,7 +77,11 @@ export function CategoryForm() {
                                         >
                                             <ServiceIcon name={iconName} size={14} />
                                             <span className="sr-only">{iconName}</span>
-                                            {selected && <span className="absolute right-1.5 top-1.5 text-brand"><Check size={11} /></span>}
+                                            {selected &&
+                                                <span className="absolute right-1.5 top-1.5 text-brand">
+                                                    <Icons.Check size={11} />
+                                                </span>
+                                            }
                                         </button>
                                     );
                                 })}
@@ -126,9 +130,9 @@ export function CategoryForm() {
 
                         {createMutation.error && <p role="alert" className="rounded-xl border border-negative/20 bg-negative/[.06] px-4 py-3 text-xs leading-5 text-negative">{errorMessage(createMutation.error)}</p>}
                         <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
-                            <Link to="/services" className="btn-secondary no-underline"><X size={15} /> Cancel</Link>
+                            <Link to="/services" className="btn-secondary no-underline"><Icons.X size={15} /> Cancel</Link>
                             <button type="submit" className="btn-primary" disabled={createMutation.isPending || name.trim().length < 2}>
-                                <Plus size={15} /> {createMutation.isPending ? "Creating category…" : "Create category"}
+                                <Icons.Plus size={15} /> {createMutation.isPending ? "Creating category…" : "Create category"}
                             </button>
                         </div>
                     </form>

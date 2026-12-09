@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -74,7 +74,9 @@ export default function CheckoutScreen() {
         queryFn: addressService.listMine,
     });
 
-    const [selectedAddressId, setSelectedAddressId] = useState<number | "new">("new");
+    const [selectedAddressId, setSelectedAddressId] = useState<number | "new">(
+        "new",
+    );
     const [label, setLabel] = useState("Home");
     const [flatNumber, setFlatNumber] = useState("");
     const [buildingNumber, setBuildingNumber] = useState("");
@@ -106,7 +108,10 @@ export default function CheckoutScreen() {
         (selectedAddressId !== "new" || newAddressValid);
 
     const handleProceedToPayment = () => {
-        const selectedAddrObj = selectedAddressId !== "new" ? savedAddresses.find((a) => a.id === selectedAddressId) : null;
+        const selectedAddrObj =
+            selectedAddressId !== "new"
+                ? savedAddresses.find((a) => a.id === selectedAddressId)
+                : null;
 
         const fetchedAddress = {
             flat_number: flatNumber,
@@ -117,9 +122,11 @@ export default function CheckoutScreen() {
             state: stateName,
             country,
             postal_code: postalCode,
-        }
+        };
 
-        const addressDisplay = selectedAddrObj ? formatAddress(selectedAddrObj) : formatAddress(fetchedAddress);
+        const addressDisplay = selectedAddrObj
+            ? formatAddress(selectedAddrObj)
+            : formatAddress(fetchedAddress);
 
         const newAddressPayload =
             selectedAddressId === "new"
@@ -159,7 +166,7 @@ export default function CheckoutScreen() {
         <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
             <View style={styles.topBar}>
                 <Pressable onPress={() => router.back()} style={styles.roundBtn}>
-                    <MaterialCommunityIcons
+                    <Icons.MaterialCommunityIcons
                         name="arrow-left"
                         size={20}
                         color={colors.text}
@@ -508,5 +515,4 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: colors.border,
     },
-
 });

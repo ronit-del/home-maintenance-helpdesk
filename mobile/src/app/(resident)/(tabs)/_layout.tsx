@@ -1,14 +1,21 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { useAnimatedStyle, withSpring } from "react-native-reanimated";
+import Animated, {
+    useAnimatedStyle,
+    withSpring,
+} from "react-native-reanimated";
 import type { IconName } from "@/components/design";
 import { colors } from "@/components/ui";
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
     const animatedStyle = useAnimatedStyle(() => ({
-        transform: [{ scale: withSpring(focused ? 1 : 0.94, { damping: 16, stiffness: 260 }) }],
+        transform: [
+            {
+                scale: withSpring(focused ? 1 : 0.94, { damping: 16, stiffness: 260 }),
+            },
+        ],
     }));
 
     return (
@@ -19,7 +26,7 @@ function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
                 animatedStyle,
             ]}
         >
-            <MaterialCommunityIcons
+            <Icons.MaterialCommunityIcons
                 name={name}
                 size={21}
                 color={focused ? colors.onPrimary : colors.muted}
@@ -75,8 +82,14 @@ export default function TabsLayout() {
             }}
         >
             <Tabs.Screen name="home" options={tab("Home", "home-variant")} />
-            <Tabs.Screen name="requests" options={tab("Requests", "clipboard-text-outline")} />
-            <Tabs.Screen name="bills" options={tab("Bills", "receipt-text-outline")} />
+            <Tabs.Screen
+                name="requests"
+                options={tab("Requests", "clipboard-text-outline")}
+            />
+            <Tabs.Screen
+                name="bills"
+                options={tab("Bills", "receipt-text-outline")}
+            />
             <Tabs.Screen name="profile" options={tab("Profile", "account-outline")} />
         </Tabs>
     );
@@ -90,6 +103,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+
     label: {
         fontSize: 10,
         lineHeight: 13,

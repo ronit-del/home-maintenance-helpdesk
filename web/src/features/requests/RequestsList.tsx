@@ -1,12 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import {
-    ArrowDownUp,
-    ChevronLeft,
-    ChevronRight,
-    MapPin,
-    SlidersHorizontal,
-} from "lucide-react";
+import * as Icons from "lucide-react";
 import { Link } from "react-router-dom";
 import { requestsApi, usersApi } from "../../api";
 import { PriorityBadge, StatusBadge } from "../../components/Badges";
@@ -108,7 +102,7 @@ export function RequestsList() {
                 description="Track each service request from intake to completion, and keep the right technician on the job."
                 actions={
                     <span className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink-muted">
-                        <SlidersHorizontal size={15} /> {requests.length} total records
+                        <Icons.SlidersHorizontal size={15} /> {requests.length} total records
                     </span>
                 }
             />
@@ -124,7 +118,7 @@ export function RequestsList() {
                         />
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                             <label className="relative flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.1em] text-ink-muted md:justify-end">
-                                <ArrowDownUp size={14} aria-hidden="true" />
+                                <Icons.ArrowDownUp size={14} aria-hidden="true" />
                                 <select
                                     className="field min-w-[145px] py-2.5 text-xs font-medium normal-case tracking-normal"
                                     value={sort}
@@ -139,7 +133,7 @@ export function RequestsList() {
                                 </select>
                             </label>
                             <label className="relative flex w-fit items-center gap-2 text-[10px] font-bold uppercase tracking-[.1em] text-ink-muted">
-                                <SlidersHorizontal size={14} aria-hidden="true" />
+                                <Icons.SlidersHorizontal size={14} aria-hidden="true" />
                                 <select
                                     className="field min-w-[185px] py-2.5 text-xs font-medium normal-case tracking-normal"
                                     value={filter}
@@ -209,10 +203,7 @@ export function RequestsList() {
                                             </td>
                                             <td className="px-4 py-4">
                                                 <span className="flex items-center gap-1.5 text-xs text-ink">
-                                                    <MapPin
-                                                        size={12}
-                                                        className="shrink-0 text-ink-muted"
-                                                    />
+                                                    <Icons.MapPin size={12} className="shrink-0 text-ink-muted" />
                                                     {request.address.area_locality},{" "}
                                                     {request.address.city}
                                                 </span>
@@ -267,7 +258,7 @@ export function RequestsList() {
                                     </div>
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span className="flex items-center gap-1 text-[10px] text-ink-muted">
-                                            <MapPin size={12} /> {request.address.area_locality},{" "}
+                                            <Icons.MapPin size={12} /> {request.address.area_locality},{" "}
                                             {request.address.city}
                                         </span>
                                         <StatusBadge status={request.status} />
@@ -280,7 +271,7 @@ export function RequestsList() {
                                             to={`/requests/${request.id}`}
                                             className="btn-quiet !min-h-8 text-brand no-underline"
                                         >
-                                            Review request <ChevronRight size={14} />
+                                            Review request <Icons.ChevronRight size={14} />
                                         </Link>
                                     </div>
                                 </article>
@@ -302,7 +293,7 @@ export function RequestsList() {
                             onClick={() => setPage((current) => Math.max(1, current - 1))}
                             aria-label="Previous page"
                         >
-                            <ChevronLeft size={15} />
+                            <Icons.ChevronLeft size={15} />
                         </button>
                         <span className="min-w-14 text-center text-[10px] font-semibold text-ink-muted">
                             Page {page} / {pageCount}
@@ -315,7 +306,7 @@ export function RequestsList() {
                             }
                             aria-label="Next page"
                         >
-                            <ChevronRight size={15} />
+                            <Icons.ChevronRight size={15} />
                         </button>
                     </div>
                 </div>

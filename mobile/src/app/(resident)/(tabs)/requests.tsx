@@ -27,15 +27,24 @@ export default function Requests() {
     if (isLoading) return <Loading />;
 
     return (
-        <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
+        <SafeAreaView
+            edges={["top"]}
+            style={{ flex: 1, backgroundColor: colors.background }}
+        >
             <FlatList
-                contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: TAB_SPACE + 20 }}
+                contentContainerStyle={{
+                    padding: 20,
+                    gap: 14,
+                    paddingBottom: TAB_SPACE + 20,
+                }}
                 data={(data ?? []).filter(filters[filter])}
                 keyExtractor={(item) => String(item.id)}
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefetching}
-                        onRefresh={() => { void refetch(); }}
+                        onRefresh={() => {
+                            void refetch();
+                        }}
                         tintColor={colors.primary}
                         colors={[colors.primary]}
                     />
@@ -43,13 +52,30 @@ export default function Requests() {
                 ListHeaderComponent={
                     <View style={{ gap: 14 }}>
                         <View style={{ gap: 4 }}>
-                            <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}>Your home services</Text>
-                            <Text style={{ fontSize: 26, fontWeight: "800", letterSpacing: -0.5, color: colors.text }}>My requests</Text>
+                            <Text
+                                style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}
+                            >
+                                Your home services
+                            </Text>
+                            <Text
+                                style={{
+                                    fontSize: 26,
+                                    fontWeight: "800",
+                                    letterSpacing: -0.5,
+                                    color: colors.text,
+                                }}
+                            >
+                                My requests
+                            </Text>
                         </View>
                         <View style={{ flexDirection: "row", gap: 8 }}>
                             {(Object.keys(filters) as Filter[]).map((name) => (
-                                <Chip key={name} label={name} selected={filter === name}
-                                    onPress={() => setFilter(name)} />
+                                <Chip
+                                    key={name}
+                                    label={name}
+                                    selected={filter === name}
+                                    onPress={() => setFilter(name)}
+                                />
                             ))}
                         </View>
                     </View>
@@ -59,8 +85,16 @@ export default function Requests() {
                         <ErrorText>{errorMessage(error)}</ErrorText>
                     ) : (
                         <EmptyState
-                            icon={filter === "Completed" ? "check-circle-outline" : "clipboard-text-outline"}
-                            title={filter === "All" ? "No requests yet" : `No ${filter.toLowerCase()} requests`}
+                            icon={
+                                filter === "Completed"
+                                    ? "check-circle-outline"
+                                    : "clipboard-text-outline"
+                            }
+                            title={
+                                filter === "All"
+                                    ? "No requests yet"
+                                    : `No ${filter.toLowerCase()} requests`
+                            }
                             message={
                                 filter === "All"
                                     ? "Your maintenance requests will show up here once you book a service."
@@ -73,7 +107,10 @@ export default function Requests() {
                     <RequestCard
                         item={item}
                         onPress={() =>
-                            router.push({ pathname: "/requests/[id]", params: { id: String(item.id) } })
+                            router.push({
+                                pathname: "/requests/[id]",
+                                params: { id: String(item.id) },
+                            })
                         }
                     />
                 )}

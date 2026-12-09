@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Icons from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import {
     Modal,
@@ -116,7 +116,7 @@ export function CompleteAndBillModal({
             <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
                 <View style={styles.header}>
                     <Pressable onPress={onClose} style={styles.closeBtn}>
-                        <MaterialCommunityIcons name="close" size={20} color={colors.text} />
+                        <Icons.MaterialCommunityIcons name="close" size={20} color={colors.text} />
                     </Pressable>
                     <View style={{ alignItems: "center" }}>
                         <Text style={styles.headerTitle}>Close Job & Generate Bill</Text>
@@ -157,7 +157,7 @@ export function CompleteAndBillModal({
                                     onPress={() => handleRemoveExtraItem(idx)}
                                     style={styles.removeChip}
                                 >
-                                    <MaterialCommunityIcons
+                                    <Icons.MaterialCommunityIcons
                                         name="close"
                                         size={14}
                                         color={colors.danger}
@@ -183,7 +183,7 @@ export function CompleteAndBillModal({
                                 style={[styles.inlineInput, { flex: 0.9 }]}
                             />
                             <Pressable onPress={handleAddExtraItem} style={styles.addItemBtn}>
-                                <MaterialCommunityIcons
+                                <Icons.MaterialCommunityIcons
                                     name="plus"
                                     size={20}
                                     color={colors.onPrimary}
@@ -253,7 +253,7 @@ export function CompleteAndBillModal({
                                     !collectedOnSite && styles.radioOptionActive,
                                 ]}
                             >
-                                <MaterialCommunityIcons
+                                <Icons.MaterialCommunityIcons
                                     name={!collectedOnSite ? "radiobox-marked" : "radiobox-blank"}
                                     size={20}
                                     color={!collectedOnSite ? colors.primary : colors.muted}
@@ -275,7 +275,7 @@ export function CompleteAndBillModal({
                                     collectedOnSite && styles.radioOptionActive,
                                 ]}
                             >
-                                <MaterialCommunityIcons
+                                <Icons.MaterialCommunityIcons
                                     name={collectedOnSite ? "radiobox-marked" : "radiobox-blank"}
                                     size={20}
                                     color={collectedOnSite ? colors.primary : colors.muted}
@@ -354,7 +354,7 @@ export function CompleteAndBillModal({
                         </View>
                     ) : (
                         <View style={styles.settledNote}>
-                            <MaterialCommunityIcons
+                            <Icons.MaterialCommunityIcons
                                 name="check-circle"
                                 size={20}
                                 color={colors.primary}
