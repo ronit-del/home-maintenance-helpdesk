@@ -578,7 +578,12 @@ async def reopen_closed_request(
         )
 
     if item.closed_at:
-        days_since_close = (datetime.now(timezone.utc) - item.closed_at).days
+        closed_at = (
+            item.closed_at.replace(tzinfo=timezone.utc)
+            if item.closed_at.tzinfo is None
+            else item.closed_at
+        )
+        days_since_close = (datetime.now(timezone.utc) - closed_at).days
         if days_since_close > 7:
             raise HTTPException(
                 status_code=400,
