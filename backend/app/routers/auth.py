@@ -15,7 +15,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.models import User, UserRole
+from app.models import Address, User, UserRole
 from app.schemas.auth import Token
 from app.schemas.user import UserCreate, UserRead
 
@@ -60,8 +60,14 @@ def register(data: UserCreate, request: Request, db: Session = Depends(get_db)):
     )
     db.add(user)
     try:
+        if data.address is not None:
+            db.flush()
+            address = Address(**data.address.model_dump(), user_id=user.id)
+            db.add(address)
+            db.flush()
+            user.address_id = address.id
         db.commit()
-    except IntegrityError:
+    except IntegrityError:  # same email registered at the same moment
         db.rollback()
         raise duplicate
 

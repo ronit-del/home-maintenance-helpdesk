@@ -11,9 +11,10 @@ from sqlalchemy import (
     String,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.models.address import Address
 
 
 class UserRole(str, Enum):
@@ -50,4 +51,10 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+
+    address: Mapped["Address | None"] = relationship(
+        "Address",
+        foreign_keys=[address_id],
+        lazy="selectin",
     )

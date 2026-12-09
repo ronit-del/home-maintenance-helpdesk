@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -14,9 +15,7 @@ class UserCreate(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)
     ]
     email: EmailStr = Field(max_length=255)
-    phone: Annotated[
-        str | None, StringConstraints(strip_whitespace=True, max_length=20)
-    ] = None
+    phone: str | None = Field(default=None, max_length=20)
     password: str = Field(min_length=8, max_length=128)
     address: AddressCreate | None = None
 
@@ -28,9 +27,12 @@ class TechnicianCreate(UserCreate):
 class TechnicianUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)
-    ] | None = None
+    name: (
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)
+        ]
+        | None
+    ) = None
     email: EmailStr | None = Field(default=None, max_length=255)
     phone: Annotated[
         str | None, StringConstraints(strip_whitespace=True, max_length=20)
@@ -54,9 +56,12 @@ class UserRead(BaseModel):
     id: int
     name: str
     email: str
-    phone: str | None
+    phone: str | None = None
     role: UserRole
-    address_id: int | None
-    address: AddressRead | None
+    address_id: int | None = None
+    address: AddressRead | None = None
+    upi_id: str | None = None
+    rating_avg: Decimal = Decimal("5.00")
+    rating_count: int = 0
     is_active: bool
     created_at: datetime
