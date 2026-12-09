@@ -41,6 +41,7 @@ class RequestCreate(BaseModel):
     scheduled_date: str | None = None
     scheduled_slot: str | None = None
     payment_method: str | None = None
+    advance_paid: Decimal = Field(default=Decimal("0.00"), ge=0)
 
     @model_validator(mode="after")
     def check_address_provided(self):
@@ -87,13 +88,14 @@ class RequestRead(BaseModel):
     contact_phone: str | None
     address_id: int
     address: AddressRead
-    bill: BillRead | None = (None,)
-    tarted_at: datetime | None = None
+    bill: BillRead | None = None
+    started_at: datetime | None = None
     closed_at: datetime | None = None
-    advance_paid: Decimal
+    advance_paid: Decimal = Decimal("0.00")
     scheduled_date: str | None = None
     scheduled_slot: str | None = None
     payment_method: str | None = None
+    reopen_reason: str | None = None
     created_by_id: int
     assigned_to_id: int | None
     accepted_at: datetime | None

@@ -9,6 +9,7 @@ import {
     TextInput,
     View,
 } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, Field, cardShadow, colors, radius } from "@/components/ui";
@@ -43,6 +44,8 @@ export function CompleteAndBillModal({
     const [workNotes, setWorkNotes] = useState("");
     const [collectedOnSite, setCollectedOnSite] = useState(false);
     const [onSiteMethod, setOnSiteMethod] = useState<PaymentMethod>("cash_on_site");
+    const [upiId, setUpiId] = useState("helpdesk@upi");
+    const [transactionRef, setTransactionRef] = useState("");
 
     useEffect(() => {
         if (visible) {
@@ -52,6 +55,7 @@ export function CompleteAndBillModal({
             setWorkNotes("");
             setCollectedOnSite(false);
             setOnSiteMethod("cash_on_site");
+            setTransactionRef("");
         }
     }, [visible, job?.id]);
 
@@ -65,6 +69,12 @@ export function CompleteAndBillModal({
 
     const finalTotal = baseAmount + extraTotal;
     const balanceDue = Math.max(0, finalTotal - alreadyPaid);
+
+    const dynamicUpiUri = useMemo(() => {
+        const cleanVpa = (upiId || "helpdesk@upi").trim();
+        const note = encodeURIComponent(`Helpdesk Req #${job?.id ?? ""}`);
+        return `upi://pay?pa=${cleanVpa}&pn=Home%20Helpdesk&am=${balanceDue.toFixed(2)}&cu=INR&tn=${note}`;
+    }, [upiId, job?.id, balanceDue]);
 
     const handleAddExtraItem = () => {
         const cleanName = newItemName.trim();
@@ -94,6 +104,8 @@ export function CompleteAndBillModal({
                     : collectedOnSite
                         ? onSiteMethod
                         : null,
+            upi_id: upiId.trim() || null,
+            transaction_ref: collectedOnSite ? transactionRef.trim() || null : null,
         });
     };
 
@@ -102,7 +114,6 @@ export function CompleteAndBillModal({
     return (
         <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
             <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
-                {/* Top Header */}
                 <View style={styles.header}>
                     <Pressable onPress={onClose} style={styles.closeBtn}>
                         <MaterialCommunityIcons name="close" size={20} color={colors.text} />
@@ -119,7 +130,6 @@ export function CompleteAndBillModal({
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    {/* Job Summary Banner */}
                     <View style={styles.summaryBanner}>
                         <Text style={styles.jobTitle}>{job.title}</Text>
                         <Text style={styles.jobCategory}>
@@ -128,11 +138,11 @@ export function CompleteAndBillModal({
                         </Text>
                     </View>
 
-                    {/* Add On-Site Extra Charges / Spare Parts */}
+                    {/* On-Site Spare Parts & Extra Charges */}
                     <View style={styles.card}>
                         <Text style={styles.sectionTitle}>On-Site Parts & Extra Charges</Text>
                         <Text style={styles.sectionHint}>
-                            Add any replacement parts or additional labor used during the visit.
+                            Add replacement parts or extra labor used during this visit.
                         </Text>
 
                         {extraItems.map((item, idx) => (
@@ -172,10 +182,7 @@ export function CompleteAndBillModal({
                                 onChangeText={setNewItemAmount}
                                 style={[styles.inlineInput, { flex: 0.9 }]}
                             />
-                            <Pressable
-                                onPress={handleAddExtraItem}
-                                style={styles.addItemBtn}
-                            >
+                            <Pressable onPress={handleAddExtraItem} style={styles.addItemBtn}>
                                 <MaterialCommunityIcons
                                     name="plus"
                                     size={20}
@@ -189,14 +196,14 @@ export function CompleteAndBillModal({
                     <View style={styles.card}>
                         <Field
                             label="Work Summary & Notes"
-                            placeholder="Describe the repair completed, replaced parts, or warranty advice..."
+                            placeholder="Describe completed work, replaced parts, or care tips..."
                             multiline
                             value={workNotes}
                             onChangeText={setWorkNotes}
                         />
                     </View>
 
-                    {/* Live Invoice Breakdown */}
+                    {/* Invoice Calculation Breakdown */}
                     <View style={styles.card}>
                         <Text style={styles.sectionTitle}>Invoice Breakdown</Text>
 
@@ -234,10 +241,10 @@ export function CompleteAndBillModal({
                         </View>
                     </View>
 
-                    {/* Payment Collection Option (Shown only when Balance Due > 0) */}
+                    {/* Payment Collection Mode */}
                     {balanceDue > 0 ? (
                         <View style={styles.card}>
-                            <Text style={styles.sectionTitle}>How Is Balance Being Paid?</Text>
+                            <Text style={styles.sectionTitle}>Payment Collection Method</Text>
 
                             <Pressable
                                 onPress={() => setCollectedOnSite(false)}
@@ -253,10 +260,10 @@ export function CompleteAndBillModal({
                                 />
                                 <View style={{ flex: 1 }}>
                                     <Text style={styles.radioTitle}>
-                                        Send Invoice to Resident App
+                                        Send Invoice to Resident App (UPI / QR / Online)
                                     </Text>
                                     <Text style={styles.radioSub}>
-                                        Resident pays {formatCurrency(balanceDue)} online in their app
+                                        Resident pays {formatCurrency(balanceDue)} in their app
                                     </Text>
                                 </View>
                             </Pressable>
@@ -278,44 +285,70 @@ export function CompleteAndBillModal({
                                         Collected Directly On-Site
                                     </Text>
                                     <Text style={styles.radioSub}>
-                                        Mark invoice as settled right now
+                                        Accept Cash or scan QR code right now
                                     </Text>
                                 </View>
                             </Pressable>
 
                             {collectedOnSite && (
-                                <View style={styles.methodRow}>
-                                    {[
-                                        { key: "cash_on_site", label: "Cash Received" },
-                                        { key: "upi_on_site", label: "UPI / QR Direct" },
-                                    ].map((m) => {
-                                        const selected = onSiteMethod === m.key;
-                                        return (
-                                            <Pressable
-                                                key={m.key}
-                                                onPress={() => setOnSiteMethod(m.key as PaymentMethod)}
-                                                style={[
-                                                    styles.methodPill,
-                                                    selected && {
-                                                        backgroundColor: colors.primary,
-                                                        borderColor: colors.primary,
-                                                    },
-                                                ]}
-                                            >
-                                                <Text
-                                                    style={{
-                                                        fontSize: 12,
-                                                        fontWeight: "700",
-                                                        color: selected
-                                                            ? colors.onPrimary
-                                                            : colors.text,
-                                                    }}
+                                <View style={{ gap: 12, marginTop: 4 }}>
+                                    <View style={styles.methodRow}>
+                                        {[
+                                            { key: "cash_on_site", label: "Cash Received" },
+                                            { key: "upi_on_site", label: "UPI / Scan QR" },
+                                        ].map((m) => {
+                                            const selected = onSiteMethod === m.key;
+                                            return (
+                                                <Pressable
+                                                    key={m.key}
+                                                    onPress={() => setOnSiteMethod(m.key as PaymentMethod)}
+                                                    style={[
+                                                        styles.methodPill,
+                                                        selected && {
+                                                            backgroundColor: colors.primary,
+                                                            borderColor: colors.primary,
+                                                        },
+                                                    ]}
                                                 >
-                                                    {m.label}
-                                                </Text>
-                                            </Pressable>
-                                        );
-                                    })}
+                                                    <Text
+                                                        style={{
+                                                            fontSize: 12,
+                                                            fontWeight: "700",
+                                                            color: selected
+                                                                ? colors.onPrimary
+                                                                : colors.text,
+                                                        }}
+                                                    >
+                                                        {m.label}
+                                                    </Text>
+                                                </Pressable>
+                                            );
+                                        })}
+                                    </View>
+
+                                    {onSiteMethod === "upi_on_site" && (
+                                        <View style={styles.qrBox}>
+                                            <Text style={styles.qrTitle}>
+                                                Show QR to Resident ({formatCurrency(balanceDue)})
+                                            </Text>
+                                            <View style={styles.qrWrapper}>
+                                                <QRCode value={dynamicUpiUri} size={160} />
+                                            </View>
+                                            <Field
+                                                label="Payee UPI ID"
+                                                placeholder="yourname@upi"
+                                                autoCapitalize="none"
+                                                value={upiId}
+                                                onChangeText={setUpiId}
+                                            />
+                                            <Field
+                                                label="UPI Transaction / UTR Ref (Optional)"
+                                                placeholder="e.g. 434512987654"
+                                                value={transactionRef}
+                                                onChangeText={setTransactionRef}
+                                            />
+                                        </View>
+                                    )}
                                 </View>
                             )}
                         </View>
@@ -327,8 +360,8 @@ export function CompleteAndBillModal({
                                 color={colors.primary}
                             />
                             <Text style={{ flex: 1, fontSize: 13, color: colors.text }}>
-                                Full amount was already covered online. Closing this job will
-                                mark the invoice as paid automatically.
+                                Full amount was already paid online. Closing will mark this
+                                invoice as paid automatically.
                             </Text>
                         </View>
                     )}
@@ -483,7 +516,7 @@ const styles = StyleSheet.create({
 
     radioTitle: { fontSize: 14, fontWeight: "700", color: colors.text },
     radioSub: { fontSize: 12, color: colors.muted, marginTop: 1 },
-    methodRow: { flexDirection: "row", gap: 8, marginTop: 2 },
+    methodRow: { flexDirection: "row", gap: 8 },
 
     methodPill: {
         flex: 1,
@@ -493,6 +526,31 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         backgroundColor: colors.background,
         alignItems: "center",
+    },
+
+    qrBox: {
+        backgroundColor: colors.background,
+        borderRadius: 14,
+        padding: 14,
+        gap: 10,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+
+    qrTitle: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: colors.primary,
+        textAlign: "center",
+    },
+
+    qrWrapper: {
+        alignSelf: "center",
+        padding: 12,
+        backgroundColor: "#FFFFFF",
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: colors.border,
     },
 
     settledNote: {

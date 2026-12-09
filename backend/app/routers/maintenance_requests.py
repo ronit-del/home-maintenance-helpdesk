@@ -1,15 +1,37 @@
+from datetime import datetime, timezone
+from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
-from datetime import datetime, timezone
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
-from app.models import *
-from app.schemas import *
-from decimal import Decimal
+from app.models import (
+    Address,
+    Bill,
+    Category,
+    MaintenanceRequest,
+    RequestStatus,
+    ServiceAddon,
+    Subcategory,
+    User,
+    UserRole,
+)
+from app.models.bill import PaymentMethod, PaymentStatus
+from app.models.service_catalog import PricingType
+from app.services.ai_matcher import AIMatchResult
 from app.schemas.bill import CompleteAndBillCreate
-from app.schemas.maintenance_request import RequestReopen
-from app.services import *
+from app.schemas.maintenance_request import (
+    RequestAssign,
+    RequestCreate,
+    RequestDecline,
+    RequestPriorityUpdate,
+    RequestRead,
+    RequestReopen,
+    RequestStatusUpdate,
+)
+from app.services.ai_matcher import recommend_technician_for_request
+from app.services.notifier import notify_all_managers_live, notify_user_live
 
 router = APIRouter(prefix="/requests", tags=["maintenance requests"])
 
@@ -125,6 +147,9 @@ async def create_request(
             raise HTTPException(status_code=404, detail="Address not found")
         address_id = addr.id
 
+    estimated = base_total + addons_total
+    advance_paid = min(estimated, Decimal(str(getattr(data, "advance_paid", 0) or 0)))
+
     item = MaintenanceRequest(
         title=data.title,
         description=data.description,
@@ -132,7 +157,8 @@ async def create_request(
         subcategory_id=subcategory.id if subcategory else None,
         quantity=data.quantity,
         selected_addons=addon_snapshots,
-        estimated_total=base_total + addons_total,
+        estimated_total=estimated,
+        advance_paid=advance_paid,
         contact_phone=data.contact_phone or user.phone,
         address_id=address_id,
         created_by_id=user.id,
@@ -181,7 +207,7 @@ async def create_request(
 @router.get("", response_model=list[RequestRead])
 def list_requests(
     status_filter: RequestStatus | None = Query(None, alias="status"),
-    limit: int = Query(20, ge=1, le=100),
+    limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -204,14 +230,14 @@ def get_request(
 
 
 @router.patch("/{request_id}/assign", response_model=RequestRead)
-def assign_request(
+async def assign_request(
     request_id: int,
     data: RequestAssign,
     user: User = Depends(require_roles(UserRole.MANAGER)),
     db: Session = Depends(get_db),
 ):
     item = get_request_or_404(db, request_id, user, lock=True)
-    if item.status not in {S.OPEN, S.ASSIGNED, S.IN_PROGRESS}:
+    if item.status not in {S.OPEN, S.ASSIGNED, S.IN_PROGRESS, S.REOPENED}:
         raise HTTPException(status_code=409, detail="Request can't be assigned now")
 
     technician = db.get(User, data.technician_id)
@@ -224,9 +250,21 @@ def assign_request(
 
     item.assigned_to_id = technician.id
     item.status = S.ASSIGNED
-    item.accepted_at = None  # the new technician must accept
+    item.accepted_at = None
     item.decline_reason = None
-    return save(db, item)
+    saved_item = save(db, item)
+    req_payload = RequestRead.model_validate(saved_item).model_dump(mode="json")
+
+    await notify_user_live(
+        db=db,
+        user=technician,
+        title="New Job Assigned!",
+        body=f"Manager assigned Request #{saved_item.id} ({saved_item.category.name}) to you.",
+        notif_type="job_assigned",
+        request_id=saved_item.id,
+        request_payload=req_payload,
+    )
+    return saved_item
 
 
 @router.get("/{request_id}/ai-recommend", response_model=AIMatchResult)
@@ -470,6 +508,7 @@ async def complete_and_bill_job(
         if balance_due == Decimal("0.00")
         else (data.payment_method if data.collected_on_site else None)
     )
+    resolved_upi_id = (data.upi_id or "").strip() or settings.merchant_upi_id
 
     bill = Bill(
         request_id=item.id,
@@ -479,8 +518,11 @@ async def complete_and_bill_job(
         extra_items=extra_snapshots,
         extra_total=extra_total,
         final_total=final_total,
-        already_paid=already_paid,
-        balance_due=balance_due,
+        already_paid=already_paid
+        + (balance_due if data.collected_on_site else Decimal("0.00")),
+        balance_due=Decimal("0.00") if is_paid else balance_due,
+        upi_id=resolved_upi_id,
+        transaction_ref=(data.transaction_ref or "").strip() or None,
         work_notes=data.work_notes,
         payment_status=PaymentStatus.PAID if is_paid else PaymentStatus.PENDING,
         payment_method=pay_method,
@@ -496,7 +538,7 @@ async def complete_and_bill_job(
     customer = db.get(User, saved_item.created_by_id)
     if customer:
         msg_body = (
-            f"Your {saved_item.category.name} service is closed. Balance due: ₹{balance_due:.2f}."
+            f"Your {saved_item.category.name} service is closed. Balance due: ₹{balance_due:.2f}. Tap to pay via UPI/QR."
             if balance_due > 0 and not is_paid
             else f"Your {saved_item.category.name} service is completed and settled."
         )

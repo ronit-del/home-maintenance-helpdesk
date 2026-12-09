@@ -8,6 +8,7 @@ from sqlalchemy import (
     Enum as SAEnum,
     ForeignKey,
     Numeric,
+    String,
     Text,
     func,
 )
@@ -18,11 +19,14 @@ from app.core.database import Base
 
 class PaymentStatus(str, Enum):
     PENDING = "pending"
+    PARTIAL = "partial"
     PAID = "paid"
 
 
 class PaymentMethod(str, Enum):
     ONLINE = "online"
+    UPI_APP = "upi_app"
+    QR_CODE = "qr_code"
     CASH_ON_SITE = "cash_on_site"
     UPI_ON_SITE = "upi_on_site"
 
@@ -56,6 +60,8 @@ class Bill(Base):
         Numeric(10, 2), default=Decimal("0.00")
     )
 
+    upi_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    transaction_ref: Mapped[str | None] = mapped_column(String(120), nullable=True)
     work_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     payment_status: Mapped[PaymentStatus] = mapped_column(
         SAEnum(

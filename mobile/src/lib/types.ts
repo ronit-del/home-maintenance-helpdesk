@@ -1,7 +1,7 @@
 export type Role = "resident" | "technician" | "manager";
 export type PricingType = "fixed" | "hourly" | "per_room" | "per_sqft";
-export type PaymentStatus = "pending" | "paid";
-export type PaymentMethod = "online" | "cash_on_site" | "upi_on_site";
+export type PaymentStatus = "pending" | "partial" | "paid";
+export type PaymentMethod = "online" | "upi_app" | "qr_code" | "cash_on_site" | "upi_on_site";
 
 export type Status =
     | "open"
@@ -130,6 +130,9 @@ export interface Bill {
     final_total: string | number;
     already_paid: string | number;
     balance_due: string | number;
+    upi_id: string | null;
+    upi_uri: string;
+    transaction_ref: string | null;
     work_notes: string | null;
     payment_status: PaymentStatus;
     payment_method: PaymentMethod | null;
@@ -142,6 +145,14 @@ export interface CompleteAndBillPayload {
     work_notes?: string | null;
     collected_on_site: boolean;
     payment_method?: PaymentMethod | null;
+    upi_id?: string | null;
+    transaction_ref?: string | null;
+}
+
+export interface BillPayPayload {
+    payment_method: PaymentMethod;
+    transaction_ref?: string | null;
+    amount_paid?: number;
 }
 
 export function formatAddress(a?: Partial<Address> | null): string {

@@ -1,13 +1,15 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button, ErrorText, cardShadow, colors, radius } from "@/components/ui";
-import { formatCurrency } from "@/lib/types";
+import { Button, ErrorText, Field, cardShadow, colors, radius } from "@/components/ui";
+import { formatCurrency, type PaymentMethod } from "@/lib/types";
 import { errorMessage } from "@/services";
 import { billService } from "@/services/billService";
 
@@ -16,6 +18,11 @@ export default function BillDetailScreen() {
     const billId = Number(id);
     const router = useRouter();
     const queryClient = useQueryClient();
+
+    const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>("upi_app");
+    const [utrRef, setUtrRef] = useState("");
+    const [customAmount, setCustomAmount] = useState("");
+    const [payFull, setPayFull] = useState(true);
     const [justPaid, setJustPaid] = useState(false);
 
     const { data: bill, isLoading } = useQuery({
@@ -24,10 +31,26 @@ export default function BillDetailScreen() {
         enabled: Number.isFinite(billId),
     });
 
+    useEffect(() => {
+        if (bill) {
+            setCustomAmount(String(Number(bill.balance_due).toFixed(2)));
+        }
+    }, [bill?.balance_due]);
+
     const payMutation = useMutation({
-        mutationFn: () => billService.payOnline(billId),
+        mutationFn: () => {
+            const amountToPay = payFull
+                ? undefined
+                : Math.max(1, parseFloat(customAmount) || Number(bill?.balance_due ?? 0));
+            return billService.payOnline(billId, {
+                payment_method: selectedMethod,
+                transaction_ref: utrRef.trim() || undefined,
+                amount_paid: amountToPay,
+            });
+        },
         onSuccess: (updatedBill) => {
             setJustPaid(true);
+            setUtrRef("");
             queryClient.setQueryData(["bill", billId], updatedBill);
             queryClient.invalidateQueries({ queryKey: ["bills"] });
             queryClient.invalidateQueries({ queryKey: ["requests"] });
@@ -35,7 +58,27 @@ export default function BillDetailScreen() {
         },
     });
 
-    const isPending = bill?.payment_status === "pending";
+    const isUnpaidOrPartial =
+        bill?.payment_status === "pending" || bill?.payment_status === "partial";
+
+    const handleLaunchUpiApp = async () => {
+        if (!bill?.upi_uri) return;
+        const supported = await Linking.canOpenURL(bill.upi_uri);
+        if (supported) {
+            await Linking.openURL(bill.upi_uri);
+        } else {
+            Alert.alert(
+                "UPI App Not Detected",
+                "Scan the QR code below using GPay, PhonePe, or Paytm, or copy the UPI ID.",
+            );
+        }
+    };
+
+    const handleCopyUpi = async () => {
+        if (!bill?.upi_id) return;
+        await Clipboard.setStringAsync(bill.upi_id);
+        Alert.alert("Copied", `UPI ID (${bill.upi_id}) copied to clipboard.`);
+    };
 
     return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -46,7 +89,6 @@ export default function BillDetailScreen() {
             />
 
             <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
-                {/* Header */}
                 <View style={styles.topBar}>
                     <Pressable onPress={() => router.back()} style={styles.roundBtn}>
                         <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
@@ -68,40 +110,50 @@ export default function BillDetailScreen() {
                                         color={colors.primary}
                                     />
                                     <Text style={styles.successText}>
-                                        Payment confirmed! Your technician and manager have been notified.
+                                        Payment recorded! Technician and manager have been notified.
                                     </Text>
                                 </View>
                             )}
 
-                            {/* Status & Balance Card */}
+                            {/* Hero Status & Balance */}
                             <View style={styles.heroCard}>
                                 <View
                                     style={[
                                         styles.badge,
-                                        isPending ? styles.badgePending : styles.badgePaid,
+                                        isUnpaidOrPartial ? styles.badgePending : styles.badgePaid,
                                     ]}
                                 >
                                     <Text
                                         style={[
                                             styles.badgeText,
-                                            { color: isPending ? "#B45309" : colors.primary },
+                                            {
+                                                color: isUnpaidOrPartial
+                                                    ? "#B45309"
+                                                    : colors.primary,
+                                            },
                                         ]}
                                     >
-                                        {isPending ? "REMAINING BALANCE DUE" : "INVOICE PAID"}
+                                        {bill.payment_status === "partial"
+                                            ? "PARTIALLY PAID · BALANCE DUE"
+                                            : isUnpaidOrPartial
+                                                ? "REMAINING BALANCE DUE"
+                                                : "INVOICE PAID"}
                                     </Text>
                                 </View>
 
                                 <Text style={styles.heroAmount}>
-                                    {formatCurrency(isPending ? bill.balance_due : bill.final_total)}
+                                    {formatCurrency(
+                                        isUnpaidOrPartial ? bill.balance_due : bill.final_total,
+                                    )}
                                 </Text>
 
                                 <Text style={styles.heroSub}>
-                                    For Service Request #{bill.request_id} ·{" "}
+                                    Request #{bill.request_id} ·{" "}
                                     {new Date(bill.created_at).toLocaleDateString()}
                                 </Text>
                             </View>
 
-                            {/* Technician Work Summary */}
+                            {/* Work Summary */}
                             {bill.work_notes && (
                                 <View style={styles.card}>
                                     <Text style={styles.sectionTitle}>Technician Work Summary</Text>
@@ -109,7 +161,7 @@ export default function BillDetailScreen() {
                                 </View>
                             )}
 
-                            {/* Itemized Breakdown */}
+                            {/* Itemized Charges */}
                             <View style={styles.card}>
                                 <Text style={styles.sectionTitle}>Itemized Charges</Text>
 
@@ -123,7 +175,7 @@ export default function BillDetailScreen() {
                                 {bill.extra_items && bill.extra_items.length > 0 && (
                                     <>
                                         <Text style={styles.subGroupTitle}>
-                                            On-Site Parts & Additional Labor
+                                            On-Site Parts & Extra Labor
                                         </Text>
                                         {bill.extra_items.map((item, idx) => (
                                             <View key={`${item.name}-${idx}`} style={styles.lineRow}>
@@ -148,7 +200,7 @@ export default function BillDetailScreen() {
                                 {Number(bill.already_paid) > 0 && (
                                     <View style={styles.lineRow}>
                                         <Text style={[styles.lineLabel, { color: colors.primary }]}>
-                                            Already Paid Online
+                                            Paid So Far
                                         </Text>
                                         <Text style={[styles.lineVal, { color: colors.primary }]}>
                                             -{formatCurrency(bill.already_paid)}
@@ -157,42 +209,181 @@ export default function BillDetailScreen() {
                                 )}
 
                                 <View style={styles.balanceStrip}>
-                                    <Text style={styles.balanceLabel}>
-                                        {isPending ? "Balance Due Now" : "Balance Remaining"}
-                                    </Text>
+                                    <Text style={styles.balanceLabel}>Remaining Balance</Text>
                                     <Text style={styles.balanceVal}>
-                                        {formatCurrency(isPending ? bill.balance_due : 0)}
+                                        {formatCurrency(bill.balance_due)}
                                     </Text>
                                 </View>
                             </View>
 
-                            {payMutation.error ? (
-                                <ErrorText>{errorMessage(payMutation.error)}</ErrorText>
-                            ) : null}
+                            {/* Payment Gateway / UPI / QR Section */}
+                            {isUnpaidOrPartial ? (
+                                <View style={styles.card}>
+                                    <Text style={styles.sectionTitle}>Choose Payment Mode</Text>
 
-                            {/* Pay Remaining Balance Action */}
-                            {isPending ? (
-                                <Button
-                                    label={`Pay Remaining Balance (${formatCurrency(bill.balance_due)})`}
-                                    onPress={() => payMutation.mutate()}
-                                    loading={payMutation.isPending}
-                                />
+                                    {/* Full vs Partial Toggle */}
+                                    <View style={styles.toggleRow}>
+                                        <Pressable
+                                            onPress={() => setPayFull(true)}
+                                            style={[
+                                                styles.togglePill,
+                                                payFull && styles.togglePillActive,
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.toggleText,
+                                                    payFull && { color: colors.onPrimary },
+                                                ]}
+                                            >
+                                                Pay Full ({formatCurrency(bill.balance_due)})
+                                            </Text>
+                                        </Pressable>
+                                        <Pressable
+                                            onPress={() => setPayFull(false)}
+                                            style={[
+                                                styles.togglePill,
+                                                !payFull && styles.togglePillActive,
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.toggleText,
+                                                    !payFull && { color: colors.onPrimary },
+                                                ]}
+                                            >
+                                                Custom / Partial
+                                            </Text>
+                                        </Pressable>
+                                    </View>
+
+                                    {!payFull && (
+                                        <Field
+                                            label="Amount to Pay Now (₹)"
+                                            keyboardType="decimal-pad"
+                                            value={customAmount}
+                                            onChangeText={setCustomAmount}
+                                        />
+                                    )}
+
+                                    {/* Payment Method Tabs */}
+                                    <View style={styles.methodGrid}>
+                                        {[
+                                            { key: "upi_app", label: "UPI App", icon: "cellphone-check" },
+                                            { key: "qr_code", label: "Scan QR", icon: "qrcode-scan" },
+                                            { key: "online", label: "Card / Net", icon: "credit-card-outline" },
+                                        ].map((m) => {
+                                            const active = selectedMethod === m.key;
+                                            return (
+                                                <Pressable
+                                                    key={m.key}
+                                                    onPress={() =>
+                                                        setSelectedMethod(m.key as PaymentMethod)
+                                                    }
+                                                    style={[
+                                                        styles.methodCard,
+                                                        active && styles.methodCardActive,
+                                                    ]}
+                                                >
+                                                    <MaterialCommunityIcons
+                                                        name={m.icon as any}
+                                                        size={22}
+                                                        color={active ? colors.primary : colors.muted}
+                                                    />
+                                                    <Text
+                                                        style={[
+                                                            styles.methodCardText,
+                                                            active && { color: colors.primary },
+                                                        ]}
+                                                    >
+                                                        {m.label}
+                                                    </Text>
+                                                </Pressable>
+                                            );
+                                        })}
+                                    </View>
+
+                                    {/* UPI App Deep-Link Box */}
+                                    {selectedMethod === "upi_app" && (
+                                        <View style={styles.gatewayBox}>
+                                            <View style={styles.upiIdRow}>
+                                                <Text style={styles.upiLabel}>
+                                                    UPI ID: {bill.upi_id || "helpdesk@upi"}
+                                                </Text>
+                                                <Pressable onPress={handleCopyUpi}>
+                                                    <Text style={styles.copyLink}>Copy</Text>
+                                                </Pressable>
+                                            </View>
+                                            <Button
+                                                label="Open GPay / PhonePe / Paytm"
+                                                variant="soft"
+                                                onPress={handleLaunchUpiApp}
+                                            />
+                                        </View>
+                                    )}
+
+                                    {/* Dynamic QR Code Box */}
+                                    {selectedMethod === "qr_code" && (
+                                        <View style={[styles.gatewayBox, { alignItems: "center" }]}>
+                                            <Text style={styles.qrHint}>
+                                                Scan with any UPI app to pay{" "}
+                                                {formatCurrency(
+                                                    payFull ? bill.balance_due : customAmount,
+                                                )}
+                                            </Text>
+                                            <View style={styles.qrFrame}>
+                                                <QRCode value={bill.upi_uri} size={180} />
+                                            </View>
+                                            <Text style={styles.upiLabel}>
+                                                {bill.upi_id || "helpdesk@upi"}
+                                            </Text>
+                                        </View>
+                                    )}
+
+                                    <Field
+                                        label="Transaction / UTR Reference ID"
+                                        placeholder="Enter 12-digit UPI UTR or Payment Ref"
+                                        value={utrRef}
+                                        onChangeText={setUtrRef}
+                                    />
+
+                                    {payMutation.error ? (
+                                        <ErrorText>{errorMessage(payMutation.error)}</ErrorText>
+                                    ) : null}
+
+                                    <Button
+                                        label={`Confirm Payment (${formatCurrency(
+                                            payFull ? bill.balance_due : customAmount,
+                                        )})`}
+                                        onPress={() => payMutation.mutate()}
+                                        loading={payMutation.isPending}
+                                    />
+                                </View>
                             ) : (
-                                <View style={styles.receiptMeta}>
+                                <View style={styles.receiptCard}>
                                     <MaterialCommunityIcons
                                         name="shield-check"
-                                        size={18}
+                                        size={22}
                                         color={colors.primary}
                                     />
-                                    <Text style={styles.receiptMetaText}>
-                                        Paid via{" "}
-                                        {(bill.payment_method || "online")
-                                            .replace(/_/g, " ")
-                                            .toUpperCase()}
-                                        {bill.paid_at
-                                            ? ` on ${new Date(bill.paid_at).toLocaleString()}`
-                                            : ""}
-                                    </Text>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={styles.receiptTitle}>
+                                            Settled via{" "}
+                                            {(bill.payment_method || "online")
+                                                .replace(/_/g, " ")
+                                                .toUpperCase()}
+                                        </Text>
+                                        {bill.transaction_ref && (
+                                            <Text style={styles.receiptSub}>
+                                                Ref / UTR: {bill.transaction_ref}
+                                            </Text>
+                                        )}
+                                        {bill.paid_at && (
+                                            <Text style={styles.receiptSub}>
+                                                {new Date(bill.paid_at).toLocaleString()}
+                                            </Text>
+                                        )}
+                                    </View>
                                 </View>
                             )}
                         </>
@@ -256,18 +447,13 @@ const styles = StyleSheet.create({
         backgroundColor: colors.card,
         borderRadius: radius.card,
         padding: 16,
-        gap: 10,
+        gap: 12,
         borderWidth: 1,
         borderColor: colors.border,
         ...cardShadow,
     },
     sectionTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
-    subGroupTitle: {
-        fontSize: 12,
-        fontWeight: "700",
-        color: colors.muted,
-        marginTop: 4,
-    },
+    subGroupTitle: { fontSize: 12, fontWeight: "700", color: colors.muted, marginTop: 4 },
     notesText: { fontSize: 13, color: colors.muted, lineHeight: 20 },
     lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     lineLabel: { fontSize: 13, color: colors.muted, flex: 1 },
@@ -282,16 +468,73 @@ const styles = StyleSheet.create({
         backgroundColor: colors.soft,
         padding: 12,
         borderRadius: 12,
-        marginTop: 4,
     },
     balanceLabel: { fontSize: 14, fontWeight: "700", color: colors.primary },
     balanceVal: { fontSize: 18, fontWeight: "800", color: colors.primary },
-    receiptMeta: {
+    toggleRow: { flexDirection: "row", gap: 8 },
+    togglePill: {
+        flex: 1,
+        paddingVertical: 9,
+        borderRadius: 999,
+        backgroundColor: colors.background,
+        borderWidth: 1,
+        borderColor: colors.border,
+        alignItems: "center",
+    },
+    togglePillActive: {
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
+    },
+    toggleText: { fontSize: 12, fontWeight: "700", color: colors.text },
+    methodGrid: { flexDirection: "row", gap: 8 },
+    methodCard: {
+        flex: 1,
+        paddingVertical: 12,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.background,
+        alignItems: "center",
+        gap: 4,
+    },
+    methodCardActive: {
+        borderColor: colors.primary,
+        backgroundColor: "#F0FDF9",
+    },
+    methodCardText: { fontSize: 12, fontWeight: "700", color: colors.text },
+    gatewayBox: {
+        backgroundColor: colors.background,
+        borderRadius: 14,
+        padding: 14,
+        gap: 10,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    upiIdRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+    },
+    upiLabel: { fontSize: 13, fontWeight: "700", color: colors.text },
+    copyLink: { fontSize: 13, fontWeight: "700", color: colors.primary },
+    qrHint: { fontSize: 12, fontWeight: "600", color: colors.muted, textAlign: "center" },
+    qrFrame: {
+        padding: 12,
+        backgroundColor: "#FFFFFF",
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    receiptCard: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingVertical: 10,
+        gap: 12,
+        backgroundColor: colors.soft,
+        padding: 16,
+        borderRadius: radius.card,
+        borderWidth: 1,
+        borderColor: colors.border,
     },
-    receiptMetaText: { fontSize: 12, fontWeight: "600", color: colors.muted },
+    receiptTitle: { fontSize: 14, fontWeight: "700", color: colors.primary },
+    receiptSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
 });

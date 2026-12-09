@@ -3,6 +3,7 @@ import type { Priority, Status } from "../lib/types";
 const statusStyles: Record<Status, { style: string; label: string }> = {
     open: { style: "border-sky-400/20 bg-sky-400/10 text-sky-300", label: "Open" },
     assigned: { style: "border-indigo-400/20 bg-indigo-400/10 text-indigo-300", label: "Assigned" },
+    reopened: { style: "border-indigo-400/20 bg-indigo-400/10 text-indigo-300", label: "Re opened" },
     in_progress: { style: "border-warning/20 bg-warning/10 text-warning", label: "In progress" },
     resolved: { style: "border-positive/20 bg-positive/10 text-positive", label: "Resolved" },
     closed: { style: "border-line bg-white/5 text-ink-muted", label: "Closed" },

@@ -1,5 +1,5 @@
 export type Role = "resident" | "technician" | "manager";
-export type Status = "open" | "assigned" | "in_progress" | "resolved" | "closed" | "cancelled";
+export type Status = "open" | "assigned" | "in_progress" | "reopened" | "resolved" | "closed" | "cancelled";
 export type Priority = "low" | "medium" | "high" | "urgent";
 export type PricingType = "fixed" | "hourly" | "per_room" | "per_sqft";
 
@@ -17,6 +17,21 @@ export interface AddressInput {
 
 export interface Address extends AddressInput {
     id: number;
+}
+
+export interface BillSummary {
+    id: number;
+    base_amount: string | number;
+    extra_items: { name: string; amount: number }[];
+    extra_total: string | number;
+    final_total: string | number;
+    already_paid: string | number;
+    balance_due: string | number;
+    upi_id: string | null;
+    transaction_ref: string | null;
+    payment_status: "pending" | "partial" | "paid";
+    payment_method: string | null;
+    paid_at: string | null;
 }
 
 export interface User {
@@ -95,6 +110,11 @@ export interface MaintenanceRequest {
     assigned_to_id: number | null;
     accepted_at: string | null;
     decline_reason: string | null;
+    advance_paid?: string | number;
+    started_at?: string | null;
+    closed_at?: string | null;
+    reopen_reason?: string | null;
+    bill?: BillSummary | null;
     created_at: string;
     updated_at: string;
 }

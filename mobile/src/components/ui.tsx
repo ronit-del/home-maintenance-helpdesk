@@ -185,7 +185,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
     );
 }
 
-const statusLabels: Record<Status, string> = {
+/* const statusLabels: Record<Status, string> = {
     open: "Open",
     assigned: "Assigned",
     in_progress: "In progress",
@@ -201,19 +201,75 @@ const statusColors: Record<Status, { background: string; foreground: string }> =
     resolved: { background: "#E5F5EC", foreground: "#1C7552" },
     closed: { background: "#E5F5EC", foreground: "#1C7552" },
     cancelled: { background: "#FDECEA", foreground: "#B23D38" },
+}; */
+
+const STATUS_STYLES: Record<
+    string,
+    { background: string; color: string; label: string }
+> = {
+    open: {
+        background: "#E0F2FE",
+        color: "#0369A1",
+        label: "Open",
+    },
+    assigned: {
+        background: "#EDE9FE",
+        color: "#6D28D9",
+        label: "Assigned",
+    },
+    in_progress: {
+        background: "#FEF3C7",
+        color: "#B45309",
+        label: "In Progress",
+    },
+    resolved: {
+        background: "#DCFCE7",
+        color: "#15803D",
+        label: "Resolved",
+    },
+    closed: {
+        background: colors.soft,
+        color: colors.primary,
+        label: "Closed",
+    },
+    reopened: {
+        background: "#FFEDD5",
+        color: "#C2410C",
+        label: "Reopened",
+    },
+    cancelled: {
+        background: "#FEE2E2",
+        color: "#B91C1C",
+        label: "Cancelled",
+    },
 };
 
-export function StatusBadge({ status }: { status: Status }) {
-    const palette = statusColors[status];
+export function StatusBadge({ status }: { status: string }) {
+    const config = STATUS_STYLES[status] ?? {
+        background: colors.soft,
+        color: colors.text,
+        label: status.replace(/_/g, " "),
+    };
+
     return (
         <View
-            accessible
-            accessibilityLabel={`Status: ${statusLabels[status]}`}
-            style={[styles.statusBadge, { backgroundColor: palette.background }]}
+            style={{
+                backgroundColor: config.background,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                borderRadius: 999,
+                alignSelf: "flex-start",
+            }}
         >
-            <View style={[styles.statusDot, { backgroundColor: palette.foreground }]} />
-            <Text style={[styles.statusText, { color: palette.foreground }]}>
-                {statusLabels[status]}
+            <Text
+                style={{
+                    color: config.color,
+                    fontSize: 11,
+                    fontWeight: "700",
+                    textTransform: "capitalize",
+                }}
+            >
+                {config.label}
             </Text>
         </View>
     );

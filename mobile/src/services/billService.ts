@@ -1,4 +1,4 @@
-import type { Bill } from "@/lib/types";
+import type { Bill, BillPayPayload } from "@/lib/types";
 import { apiClient } from "./api";
 
 export const billService = {
@@ -12,9 +12,11 @@ export const billService = {
         return data;
     },
 
-    async payOnline(id: number, transactionRef?: string): Promise<Bill> {
+    async payOnline(id: number, payload: BillPayPayload): Promise<Bill> {
         const { data } = await apiClient.post<Bill>(`/bills/${id}/pay`, {
-            transaction_ref: transactionRef || `PAY-${Date.now()}`,
+            payment_method: payload.payment_method,
+            transaction_ref: payload.transaction_ref || `UPI-${Date.now()}`,
+            amount_paid: payload.amount_paid,
         });
         return data;
     },

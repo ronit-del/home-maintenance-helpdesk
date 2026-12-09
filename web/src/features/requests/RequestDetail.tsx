@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+    AlertTriangle,
     ArrowLeft,
     BadgeCheck,
     CalendarClock,
+    CheckCircle2,
+    Clock,
     MapPin,
     Phone,
+    Receipt,
     UserRound,
     Wrench,
 } from "lucide-react";
@@ -79,13 +83,19 @@ export function RequestDetail() {
             </div>
         );
 
-    const canAssign = ["open", "assigned", "in_progress"].includes(req.status);
+    const canAssign = ["open", "assigned", "in_progress", "reopened"].includes(req.status);
     const isFinished = ["closed", "cancelled"].includes(req.status);
     const sortedTechnicians = technicians.slice().sort((a, b) => {
         const aMatch = a.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? 1 : 0;
         const bMatch = b.address?.city?.toLowerCase() === req.address.city.toLowerCase() ? 1 : 0;
         return bMatch - aMatch;
     });
+
+    const bill = req.bill;
+    const isBillPaid = bill?.payment_status === "paid";
+    const isBillPartial = bill?.payment_status === "partial";
+
+    console.log("req", req);
 
     return (
         <div className="space-y-7">
@@ -106,6 +116,20 @@ export function RequestDetail() {
                     </div>
                 }
             />
+
+            {/* Warranty Reopen Alert */}
+            {req.status === "reopened" && (
+                <div
+                    role="alert"
+                    className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[.08] p-4 text-xs leading-5 text-amber-800"
+                >
+                    <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                    <div>
+                        <strong className="font-bold">7-Day Warranty Reopen Alert:</strong>{" "}
+                        {req.reopen_reason || "Resident reported a post-service issue."}
+                    </div>
+                </div>
+            )}
 
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.8fr)]">
                 <div className="space-y-4">
@@ -144,6 +168,11 @@ export function RequestDetail() {
                                     {/* <CircleDollarSign size={15} /> */}
                                     {formatCurrency(req.estimated_total)}
                                 </p>
+                                {Number(req.advance_paid ?? 0) > 0 && (
+                                    <p className="mt-1 text-[10px] font-semibold text-positive">
+                                        Advance paid: {formatCurrency(req.advance_paid!)}
+                                    </p>
+                                )}
                             </div>
                             <div className="px-5 py-4 sm:px-6">
                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
@@ -202,6 +231,128 @@ export function RequestDetail() {
                                         </span>
                                     </div>
                                 ))}
+                            </div>
+                        </Panel>
+                    )}
+
+                    {/* Final Invoice & Payment Settlement Panel */}
+                    {bill && (
+                        <Panel className="overflow-hidden">
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+                                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                                    <span className="grid size-7 place-items-center rounded-lg bg-brand/10 text-brand">
+                                        <Receipt size={15} />
+                                    </span>
+                                    Invoice #{bill.id} & Payment Settlement
+                                </div>
+
+                                <span
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide ${isBillPaid
+                                        ? "bg-positive/10 text-positive"
+                                        : "bg-amber-500/15 text-amber-700"
+                                        }`}
+                                >
+                                    {isBillPaid ? (
+                                        <CheckCircle2 size={13} />
+                                    ) : (
+                                        <Clock size={13} />
+                                    )}
+                                    {isBillPaid
+                                        ? "Paid in Full"
+                                        : isBillPartial
+                                            ? "Partially Paid"
+                                            : "Payment Pending"}
+                                </span>
+                            </div>
+
+                            <div className="grid gap-4 border-b border-line p-5 sm:grid-cols-3 sm:p-6">
+                                <div className="rounded-xl border border-line bg-canvas p-3.5">
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                                        Final Bill Total
+                                    </span>
+                                    <p className="mt-1.5 text-base font-bold text-ink">
+                                        {formatCurrency(bill.final_total)}
+                                    </p>
+                                    <p className="mt-0.5 text-[10px] text-ink-muted">
+                                        Base {formatCurrency(bill.base_amount)} + Extras{" "}
+                                        {formatCurrency(bill.extra_total)}
+                                    </p>
+                                </div>
+
+                                <div className="rounded-xl border border-line bg-canvas p-3.5">
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                                        Paid So Far
+                                    </span>
+                                    <p className="mt-1.5 text-base font-bold text-positive">
+                                        {formatCurrency(bill.already_paid)}
+                                    </p>
+                                    {bill.payment_method && (
+                                        <p className="mt-0.5 text-[10px] font-medium uppercase text-ink-muted">
+                                            Via {bill.payment_method.replace(/_/g, " ")}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="rounded-xl border border-line bg-canvas p-3.5">
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                                        Remaining Balance Due
+                                    </span>
+                                    <p
+                                        className={`mt-1.5 text-base font-bold ${Number(bill.balance_due) > 0
+                                            ? "text-amber-700"
+                                            : "text-positive"
+                                            }`}
+                                    >
+                                        {formatCurrency(bill.balance_due)}
+                                    </p>
+                                    <p className="mt-0.5 text-[10px] text-ink-muted">
+                                        {Number(bill.balance_due) > 0
+                                            ? "Awaiting resident payment"
+                                            : "Zero balance remaining"}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {bill.extra_items && bill.extra_items.length > 0 && (
+                                <div className="border-b border-line px-5 py-4 sm:px-6">
+                                    <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[.12em] text-ink-muted">
+                                        On-Site Parts & Extra Labor
+                                    </p>
+                                    <div className="divide-y divide-line">
+                                        {bill.extra_items.map((item, idx) => (
+                                            <div
+                                                key={`${item.name}-${idx}`}
+                                                className="flex items-center justify-between py-2 text-xs first:pt-0 last:pb-0"
+                                            >
+                                                <span className="text-ink">{item.name}</span>
+                                                <span className="font-semibold text-ink">
+                                                    +{formatCurrency(item.amount)}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-canvas/60 px-5 py-3.5 text-[11px] text-ink-muted sm:px-6">
+                                {bill.upi_id && (
+                                    <span>
+                                        <strong className="text-ink">Payee UPI:</strong>{" "}
+                                        {bill.upi_id}
+                                    </span>
+                                )}
+                                {bill.transaction_ref && (
+                                    <span>
+                                        <strong className="text-ink">Ref / UTR:</strong>{" "}
+                                        {bill.transaction_ref}
+                                    </span>
+                                )}
+                                {bill.paid_at && (
+                                    <span>
+                                        <strong className="text-ink">Settled on:</strong>{" "}
+                                        {new Date(bill.paid_at).toLocaleString()}
+                                    </span>
+                                )}
                             </div>
                         </Panel>
                     )}
@@ -307,16 +458,29 @@ export function RequestDetail() {
                             </select>
                         </div>
 
-                        {req.accepted_at && (
-                            <div className="flex items-start gap-2 rounded-xl border border-positive/15 bg-positive/[.05] p-3 text-[10px] leading-5 text-positive">
-                                <BadgeCheck size={15} className="mt-0.5 shrink-0" />
-                                Accepted by technician on{" "}
-                                {new Date(req.accepted_at).toLocaleString()}
+                        <div className="space-y-2 border-t border-line pt-4">
+                            {req.accepted_at && (
+                                <div className="flex items-start gap-2 rounded-xl border border-positive/15 bg-positive/[.05] p-3 text-[10px] leading-5 text-positive">
+                                    <BadgeCheck size={15} className="mt-0.5 shrink-0" />
+                                    Accepted on {new Date(req.accepted_at).toLocaleString()}
+                                </div>
+                            )}
+                            {req.started_at && (
+                                <div className="flex items-center gap-2 text-[10px] text-ink-muted">
+                                    <Wrench size={13} className="text-brand" /> Work started{" "}
+                                    {new Date(req.started_at).toLocaleString()}
+                                </div>
+                            )}
+                            {req.closed_at && (
+                                <div className="flex items-center gap-2 text-[10px] text-ink-muted">
+                                    <CheckCircle2 size={13} className="text-positive" /> Closed{" "}
+                                    {new Date(req.closed_at).toLocaleString()}
+                                </div>
+                            )}
+                            <div className="flex items-center gap-2 text-[10px] text-ink-muted">
+                                <CalendarClock size={14} /> Last updated{" "}
+                                {new Date(req.updated_at).toLocaleString()}
                             </div>
-                        )}
-                        <div className="flex items-center gap-2 text-[10px] text-ink-muted">
-                            <CalendarClock size={14} /> Last updated{" "}
-                            {new Date(req.updated_at).toLocaleString()}
                         </div>
 
                         {assignMutation.error && (
