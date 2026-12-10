@@ -6,6 +6,8 @@ import { errorMessage, requestsApi, usersApi } from "../../api";
 import { PriorityBadge, StatusBadge } from "../../components/Badges";
 import { LoadingState, PageHeader, Panel } from "../../components/ui";
 import { formatAddress, formatCurrency, type Priority, type Status } from "../../lib/types";
+import { RequestCallsPanel } from "../../components/RequestCallsPanel";
+import { RequestChatPanel } from "../../components/RequestChatPanel";
 
 export function RequestDetail() {
     const { id } = useParams<{ id: string }>();
@@ -201,6 +203,9 @@ export function RequestDetail() {
                             </div>
                         </div>
                     </Panel>
+
+                    <RequestCallsPanel requestId={req.id} />
+                    <RequestChatPanel requestId={req.id} />
 
                     {req.selected_addons.length > 0 && (
                         <Panel className="p-5 sm:p-6">

@@ -13,16 +13,19 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { InAppCallModal } from "@/components/InAppCallModal";
 import { colors } from "@/components/ui";
 import { useAuth } from "@/services/auth";
 import { type RequestMessage } from "@/lib/types"
 import { requestService } from "@/services/requestService";
 
+
 interface Props {
     visible: boolean;
     requestId: number | null;
     requestTitle?: string;
+    recipientName?: string;
+    recipientId?: number | null;
     onClose: () => void;
 }
 
@@ -30,12 +33,15 @@ export function RequestChatModal({
     visible,
     requestId,
     requestTitle,
+    recipientName = "Helpdesk Contact",
+    recipientId = null,
     onClose,
 }: Props) {
     const { user } = useAuth();
     const queryClient = useQueryClient();
     const [draft, setDraft] = useState("");
     const listRef = useRef<FlatList<RequestMessage>>(null);
+    const [callOpen, setCallOpen] = useState(false);
 
     const { data: messages = [], isLoading } = useQuery({
         queryKey: ["request-messages", requestId],
@@ -80,7 +86,14 @@ export function RequestChatModal({
                         </Text>
                         <Text style={styles.subtitle}>Live Helpdesk Chat</Text>
                     </View>
-                    <View style={{ width: 40 }} />
+                    {/* 4. Replace the empty <View style={{ width: 40 }} /> with the Call button */}
+                    <Pressable
+                        onPress={() => setCallOpen(true)}
+                        style={styles.callBtn}
+                        accessibilityLabel="Start recorded voice call"
+                    >
+                        <MaterialCommunityIcons name="phone" size={20} color={colors.onPrimary} />
+                    </Pressable>
                 </View>
 
                 <KeyboardAvoidingView
@@ -159,6 +172,14 @@ export function RequestChatModal({
                         </Pressable>
                     </View>
                 </KeyboardAvoidingView>
+
+                <InAppCallModal
+                    visible={callOpen}
+                    requestId={requestId}
+                    recipientName={recipientName}
+                    recipientId={recipientId}
+                    onClose={() => setCallOpen(false)}
+                />
             </SafeAreaView>
         </Modal>
     );
@@ -249,6 +270,15 @@ const styles = StyleSheet.create({
         width: 42,
         height: 42,
         borderRadius: 21,
+        backgroundColor: colors.primary,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    callBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
         backgroundColor: colors.primary,
         alignItems: "center",
         justifyContent: "center",
