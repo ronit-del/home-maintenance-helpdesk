@@ -110,14 +110,14 @@ export const requestService = {
 
     async messageList(requestId: number): Promise<RequestMessage[]> {
         const { data } = await apiClient.get<RequestMessage[]>(
-            `${REQUEST_API}${requestId}/messages`,
+            `${REQUEST_API}/${requestId}/messages`,
         );
         return data;
     },
 
     async sendMessage(requestId: number, body: string): Promise<RequestMessage> {
         const { data } = await apiClient.post<RequestMessage>(
-            `${REQUEST_API}${requestId}/messages`,
+            `${REQUEST_API}/${requestId}/messages`,
             { body },
         );
         return data;

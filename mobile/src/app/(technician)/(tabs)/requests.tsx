@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CompleteAndBillModal } from "@/components/CompleteAndBillModal";
+import { RequestChatModal } from "@/components/RequestChatModal";
 import { Button, ErrorText, Field, cardShadow, colors, radius } from "@/components/ui";
 import {
     formatAddress,
@@ -23,6 +24,7 @@ export default function TechnicianRequestsScreen() {
     const [declineReason, setDeclineReason] = useState("");
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [billingJob, setBillingJob] = useState<MaintenanceRequest | null>(null);
+    const [chatJob, setChatJob] = useState<MaintenanceRequest | null>(null);
 
     // Pure WebSocket + smart cache: no refetchInterval polling
     const { data: jobs = [], isLoading } = useQuery({
@@ -223,6 +225,29 @@ export default function TechnicianRequestsScreen() {
                                         </Text>
                                     </View>
 
+                                    {/* Chat & Call Resident Button */}
+                                    <Pressable
+                                        onPress={() => setChatJob(job)}
+                                        style={({ pressed }) => [
+                                            styles.chatCallBtn,
+                                            pressed && { opacity: 0.85 },
+                                        ]}
+                                    >
+                                        <Icons.MaterialCommunityIcons
+                                            name="chat-processing-outline"
+                                            size={17}
+                                            color={colors.primary}
+                                        />
+                                        <Text style={styles.chatCallText}>
+                                            Chat & Call Resident
+                                        </Text>
+                                        <Icons.MaterialCommunityIcons
+                                            name="phone-outline"
+                                            size={16}
+                                            color={colors.primary}
+                                        />
+                                    </Pressable>
+
                                     {/* Invoice Status Badge for Closed Jobs */}
                                     {job.status === "closed" && job.bill && (
                                         <View style={styles.billSummaryRow}>
@@ -303,6 +328,16 @@ export default function TechnicianRequestsScreen() {
                     )}
                 </ScrollView>
             </SafeAreaView>
+
+            {/* Live Chat + Voice Call Modal */}
+            <RequestChatModal
+                visible={chatJob !== null}
+                requestId={chatJob?.id ?? null}
+                requestTitle={chatJob?.title}
+                recipientName="Resident"
+                recipientId={chatJob?.created_by_id ?? null}
+                onClose={() => setChatJob(null)}
+            />
 
             {/* Decline Reason Modal */}
             <Modal
@@ -458,6 +493,22 @@ const styles = StyleSheet.create({
 
     priorityText: { fontSize: 12, fontWeight: "700", color: colors.muted },
     priceText: { fontSize: 16, fontWeight: "800", color: colors.primary },
+
+    chatCallBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        backgroundColor: colors.soft,
+        paddingVertical: 11,
+        borderRadius: 999,
+    },
+
+    chatCallText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: colors.primary,
+    },
 
     billSummaryRow: {
         flexDirection: "row",

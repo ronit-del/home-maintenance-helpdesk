@@ -1,7 +1,9 @@
+import * as Icons from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { RequestChatModal } from "@/components/RequestChatModal";
 import {
     Body,
     Button,
@@ -30,6 +32,7 @@ export default function RequestDetails() {
 
     const [reopenOpen, setReopenOpen] = useState(false);
     const [reopenReason, setReopenReason] = useState("");
+    const [chatOpen, setChatOpen] = useState(false);
 
     const { data, isLoading, error } = useQuery({
         queryKey: ["requests", id],
@@ -76,6 +79,26 @@ export default function RequestDetails() {
                 <Body muted>Address: {formatAddress(data.address)}</Body>
                 {data.contact_phone && <Body muted>Phone: {data.contact_phone}</Body>}
             </Card>
+
+            {/* Live Chat & In-App Voice Call Trigger */}
+            <Pressable
+                onPress={() => setChatOpen(true)}
+                style={({ pressed }) => [styles.chatCallBtn, pressed && { opacity: 0.88 }]}
+            >
+                <Icons.MaterialCommunityIcons
+                    name="message-text-outline"
+                    size={19}
+                    color={colors.onPrimary}
+                />
+                <Text style={styles.chatCallBtnText}>
+                    Chat & Call Support / Technician
+                </Text>
+                <Icons.MaterialCommunityIcons
+                    name="phone-outline"
+                    size={18}
+                    color={colors.onPrimary}
+                />
+            </Pressable>
 
             {change.error && <ErrorText>{errorMessage(change.error)}</ErrorText>}
             {reopenMutation.error && (
@@ -131,6 +154,20 @@ export default function RequestDetails() {
                     />
                 </View>
             )}
+
+            {/* Live Chat + Call Modal */}
+            <RequestChatModal
+                visible={chatOpen}
+                requestId={data.id}
+                requestTitle={data.title}
+                recipientName={
+                    data.assigned_to_id
+                        ? `Assigned Technician (#${data.assigned_to_id})`
+                        : "Helpdesk Coordinator"
+                }
+                recipientId={data.assigned_to_id ?? null}
+                onClose={() => setChatOpen(false)}
+            />
 
             {/* 7-Day Warranty Reopen Modal */}
             <Modal
@@ -195,6 +232,23 @@ export default function RequestDetails() {
 }
 
 const styles = StyleSheet.create({
+    chatCallBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        backgroundColor: colors.primary,
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        borderRadius: 16,
+    },
+
+    chatCallBtnText: {
+        color: colors.onPrimary,
+        fontSize: 14,
+        fontWeight: "800",
+    },
+
     modalBackdrop: {
         flex: 1,
         backgroundColor: "rgba(15, 23, 42, 0.55)",
