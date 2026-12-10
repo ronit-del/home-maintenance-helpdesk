@@ -14,6 +14,12 @@ from app.schemas.bill import (
     ExtraChargeItem,
 )
 
+from app.schemas.call_log import (
+    CallInitiate,
+    CallComplete,
+    CallLogRead,
+)
+
 from app.schemas.maintenance_request import (
     RequestAssign,
     RequestCreate,
@@ -62,6 +68,9 @@ __all__ = [
     "CategoryRead",
     "CategorySummary",
     "CategoryUpdate",
+    "CallInitiate",
+    "CallComplete",
+    "CallLogRead",
     "GeminiChatStructuredOutput",
     "MessageCreate",
     "MessageRead",

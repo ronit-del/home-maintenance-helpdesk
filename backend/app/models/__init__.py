@@ -3,6 +3,9 @@ from app.models.ai_chat import AIChatMessage
 from app.models.attachment import RequestAttachment
 
 from app.models.bill import Bill, PaymentMethod, PaymentStatus
+
+from app.models.call_log import CallLog
+
 from app.models.maintenance_request import (
     MaintenanceRequest,
     RequestPriority,
@@ -18,6 +21,7 @@ __all__ = [
     "Address",
     "AIChatMessage",
     "Bill",
+    "CallLog",
     "Category",
     "MaintenanceRequest",
     "Notification",

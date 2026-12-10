@@ -19,6 +19,8 @@ import { EmptyState, ErrorText, Skeleton, cardShadow, colors, spacing } from "@/
 import { formatCurrency } from "@/lib/types";
 import { catalogService, errorMessage, requestService } from "@/services";
 import { useAuth } from "@/services/auth";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { AIChatbotModal } from "@/components/AIChatbotModal";
 
 const HEADER_ENTRY = FadeInDown.duration(380);
 const SEARCH_ENTRY = FadeInDown.delay(50).duration(400);
@@ -61,6 +63,7 @@ export default function ResidentHome() {
     const router = useRouter();
     const { user } = useAuth();
     const [searchQuery, setSearchQuery] = useState("");
+    const [aiChatOpen, setAiChatOpen] = useState(false);
 
     const {
         data: categories = [],
@@ -451,6 +454,22 @@ export default function ResidentHome() {
                     </View>
                 </ScrollView>
             </SafeAreaView>
+            <Pressable
+                onPress={() => setAiChatOpen(true)}
+                style={styles.fab}
+            >
+                <MaterialCommunityIcons
+                    name="robot-happy-outline"
+                    size={20}
+                    color={colors.onPrimary}
+                />
+                <Text style={styles.fabText}>Ask AI</Text>
+            </Pressable>
+
+            <AIChatbotModal
+                visible={aiChatOpen}
+                onClose={() => setAiChatOpen(false)}
+            />
         </View>
     );
 }
@@ -740,4 +759,28 @@ const styles = StyleSheet.create({
 
     pressed: { opacity: 0.88, transform: [{ scale: 0.985 }] },
     dimmed: { opacity: 0.5 },
+
+    fab: {
+        position: "absolute",
+        right: 18,
+        bottom: 20,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        backgroundColor: colors.primary,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderRadius: 999,
+        elevation: 6,
+        shadowColor: "#000",
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 4 },
+    },
+
+    fabText: {
+        color: colors.onPrimary,
+        fontSize: 13,
+        fontWeight: "800",
+    },
 });

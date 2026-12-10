@@ -6,6 +6,16 @@ import type {
 } from "../lib/types";
 import { apiClient } from "./client";
 
+interface CallLog {
+    id: number;
+    caller_name: string;
+    caller_role: string;
+    status: string;
+    duration_seconds: number;
+    recording_url: string | null;
+    started_at: string;
+}
+
 const REQUEST_API = "/requests";
 
 export const requestsApi = {
@@ -91,6 +101,11 @@ export const requestsApi = {
             `${REQUEST_API}/${requestId}/messages`,
             { body },
         );
+        return data;
+    },
+
+    async getCalls(requestId: number): Promise<CallLog[]> {
+        const { data } = await apiClient.get<CallLog[]>(`${REQUEST_API}/${requestId}/calls`);
         return data;
     },
 };

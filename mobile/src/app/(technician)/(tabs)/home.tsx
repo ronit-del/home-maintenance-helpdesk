@@ -11,11 +11,15 @@ import {
 } from "@/lib/types";
 import { notificationService, requestService } from "@/services";
 import { useAuth } from "@/services/auth";
+import { useState } from "react";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { AIChatbotModal } from "@/components/AIChatbotModal";
 
 export default function TechnicianHome() {
     const router = useRouter();
     const { user } = useAuth();
     const queryClient = useQueryClient();
+    const [aiChatOpen, setAiChatOpen] = useState(false);
 
     const { data: jobs = [] } = useQuery({
         queryKey: ["technician-jobs"],
@@ -235,6 +239,22 @@ export default function TechnicianHome() {
                     )}
                 </ScrollView>
             </SafeAreaView>
+            <Pressable
+                onPress={() => setAiChatOpen(true)}
+                style={styles.fab}
+            >
+                <MaterialCommunityIcons
+                    name="robot-happy-outline"
+                    size={20}
+                    color={colors.onPrimary}
+                />
+                <Text style={styles.fabText}>Ask AI</Text>
+            </Pressable>
+
+            <AIChatbotModal
+                visible={aiChatOpen}
+                onClose={() => setAiChatOpen(false)}
+            />
         </View>
     );
 }
@@ -373,5 +393,30 @@ const styles = StyleSheet.create({
         fontSize: 10,
         fontWeight: "800",
         color: colors.primary,
+    },
+
+
+    fab: {
+        position: "absolute",
+        right: 18,
+        bottom: 20,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        backgroundColor: colors.primary,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderRadius: 999,
+        elevation: 6,
+        shadowColor: "#000",
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 4 },
+    },
+
+    fabText: {
+        color: colors.onPrimary,
+        fontSize: 13,
+        fontWeight: "800",
     },
 });
