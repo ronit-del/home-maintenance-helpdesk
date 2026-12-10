@@ -124,9 +124,6 @@ export const requestService = {
     },
 };
 
-
-
-
 export const callService = {
     async list(requestId: number): Promise<CallLog[]> {
         const { data } = await apiClient.get<CallLog[]>(`${REQUEST_API}/${requestId}/calls`);
