@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { MaintenanceRequest } from "@/lib/types";
 import { apiClient } from "@/services/api";
+import type { RequestMessage } from "@/lib/types";
 
 export interface LiveAlert {
     title: string;
@@ -66,7 +67,23 @@ export function useLiveUpdates(userId?: number) {
                         queryClient.invalidateQueries({ queryKey: ["notifications"] });
                     }
 
-                    if (msg.request) {
+                    // Handle real-time chat messages separately from request object updates
+                    if (msg.event === "new_message" && msg.request_id) {
+                        const incomingMsg: RequestMessage | undefined = msg.request?.message;
+                        if (incomingMsg) {
+                            queryClient.setQueryData<RequestMessage[]>(
+                                ["request-messages", msg.request_id],
+                                (old = []) => {
+                                    if (old.some((m) => m.id === incomingMsg.id)) return old;
+                                    return [...old, incomingMsg];
+                                },
+                            );
+                        } else {
+                            queryClient.invalidateQueries({
+                                queryKey: ["request-messages", msg.request_id],
+                            });
+                        }
+                    } else if (msg.request) {
                         const updatedReq: MaintenanceRequest = msg.request;
                         const upsertRequest = (old: MaintenanceRequest[] = []) => {
                             const exists = old.some((r) => r.id === updatedReq.id);

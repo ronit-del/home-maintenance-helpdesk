@@ -1,5 +1,11 @@
 from app.schemas.address import AddressCreate, AddressRead
 
+from app.schemas.ai_chat import (
+    AIChatMessageRead,
+    AIChatSend,
+    GeminiChatStructuredOutput,
+)
+
 
 from app.schemas.bill import (
     BillPayOnline,
@@ -16,6 +22,8 @@ from app.schemas.maintenance_request import (
     RequestRead,
     RequestStatusUpdate,
 )
+
+from app.schemas.message import MessageCreate, MessageRead
 
 from app.schemas.service_catalog import (
     AddonCreate,
@@ -44,6 +52,8 @@ __all__ = [
     "AddressCreate",
     "AddressRead",
     "AddonUpdate",
+    "AIChatMessageRead",
+    "AIChatSend",
     "BillPayOnline",
     "BillRead",
     "CompleteAndBillCreate",
@@ -52,6 +62,9 @@ __all__ = [
     "CategoryRead",
     "CategorySummary",
     "CategoryUpdate",
+    "GeminiChatStructuredOutput",
+    "MessageCreate",
+    "MessageRead",
     "RequestAssign",
     "RequestCreate",
     "RequestPriorityUpdate",

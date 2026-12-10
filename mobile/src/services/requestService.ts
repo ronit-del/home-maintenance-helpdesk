@@ -2,6 +2,7 @@ import type {
     AddressInput,
     CompleteAndBillPayload,
     MaintenanceRequest,
+    RequestMessage,
     Status,
 } from "@/lib/types";
 import { apiClient } from "./api";
@@ -89,6 +90,21 @@ export const requestService = {
         const { data } = await apiClient.post<MaintenanceRequest>(
             `${REQUEST_API}/${id}/complete-and-bill`,
             payload,
+        );
+        return data;
+    },
+
+    async messageList(requestId: number): Promise<RequestMessage[]> {
+        const { data } = await apiClient.get<RequestMessage[]>(
+            `${REQUEST_API}${requestId}/messages`,
+        );
+        return data;
+    },
+
+    async sendMessage(requestId: number, body: string): Promise<RequestMessage> {
+        const { data } = await apiClient.post<RequestMessage>(
+            `${REQUEST_API}${requestId}/messages`,
+            { body },
         );
         return data;
     },

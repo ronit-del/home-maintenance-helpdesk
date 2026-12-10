@@ -119,6 +119,18 @@ export interface MaintenanceRequest {
     updated_at: string;
 }
 
+export interface RequestMessage {
+    id: number;
+    request_id: number;
+    sender_id: number;
+    sender_name: string;
+    sender_role: "resident" | "technician" | "manager";
+    body: string;
+    attachment_url: string | null;
+    is_read: boolean;
+    created_at: string;
+}
+
 export function formatAddress(a?: Partial<Address> | null): string {
     if (!a) return "";
     return [

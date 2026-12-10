@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     database_url: str
     jwt_secret: SecretStr
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 1
+    access_token_expire_minutes: int = 60
 
     # Optional until you build the AI features
     gemini_api_key: SecretStr | None = None

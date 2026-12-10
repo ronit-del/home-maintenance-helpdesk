@@ -1,8 +1,10 @@
 from . import (
     address,
+    ai_chat,
     auth,
     bills,
     maintenance_requests,
+    messages,
     notifications,
     service_catalog,
     users,
@@ -10,9 +12,11 @@ from . import (
 
 __all__ = [
     "address",
+    "ai_chat",
     "auth",
     "bills",
     "maintenance_requests",
+    "messages",
     "notifications",
     "service_catalog",
     "users",

@@ -2,7 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
-
 import type { AddressInput, User } from "@/lib/types";
 import { authService, setApiToken, setUnauthorizedHandler } from "@/services";
 import { clearToken, getStoredToken, storeToken } from "@/services/storage";
