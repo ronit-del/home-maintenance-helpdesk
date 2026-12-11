@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Platform } from "react-native";
-import type { MaintenanceRequest } from "@/lib/types";
+import { AppState, DeviceEventEmitter, Platform } from "react-native";
+import type { MaintenanceRequest, RequestMessage } from "@/lib/types";
 import { apiClient } from "@/services/api";
-import type { RequestMessage } from "@/lib/types";
+import type { CallLog } from "./requestService";
 
 export interface LiveAlert {
     title: string;
@@ -14,6 +14,9 @@ export interface LiveAlert {
 export function useLiveUpdates(userId?: number) {
     const queryClient = useQueryClient();
     const [latestAlert, setLatestAlert] = useState<LiveAlert | null>(null);
+    const [incomingCall, setIncomingCall] = useState<CallLog | null>(null);
+    const [callAnsweredId, setCallAnsweredId] = useState<number | null>(null);
+    const [callEndedId, setCallEndedId] = useState<number | null>(null);
     const retryDelayRef = useRef(1000);
 
     useEffect(() => {
@@ -67,7 +70,7 @@ export function useLiveUpdates(userId?: number) {
                         queryClient.invalidateQueries({ queryKey: ["notifications"] });
                     }
 
-                    // Handle real-time chat messages separately from request object updates
+                    // 1. Handle real-time chat messages
                     if (msg.event === "new_message" && msg.request_id) {
                         const incomingMsg: RequestMessage | undefined = msg.request?.message;
                         if (incomingMsg) {
@@ -83,7 +86,23 @@ export function useLiveUpdates(userId?: number) {
                                 queryKey: ["request-messages", msg.request_id],
                             });
                         }
-                    } else if (msg.request) {
+                    }
+                    // 2. Handle real-time voice call signaling BEFORE generic msg.request
+                    else if (msg.event === "incoming_call" && msg.request?.call) {
+                        setIncomingCall(msg.request.call as CallLog);
+                    } else if (msg.event === "call_answered" && msg.request?.call) {
+                        setCallAnsweredId((msg.request.call as CallLog).id);
+                    } else if (msg.event === "call_ended" && msg.request?.call) {
+                        const ended = msg.request.call as CallLog;
+                        setCallEndedId(ended.id);
+                        setIncomingCall((prev) => (prev?.id === ended.id ? null : prev));
+                        // Inside ws.onmessage:
+                    } else if (msg.event === "call_signal" && msg.request) {
+                        DeviceEventEmitter.emit("webrtc_signal", msg.request);
+                        return; // Don't show a toast banner for WebRTC ICE packets
+                    }
+                    // 3. Handle maintenance request object updates
+                    else if (msg.request) {
                         const updatedReq: MaintenanceRequest = msg.request;
                         const upsertRequest = (old: MaintenanceRequest[] = []) => {
                             const exists = old.some((r) => r.id === updatedReq.id);
@@ -167,5 +186,12 @@ export function useLiveUpdates(userId?: number) {
         };
     }, [userId, queryClient]);
 
-    return { latestAlert, clearAlert: () => setLatestAlert(null) };
+    return {
+        latestAlert,
+        clearAlert: () => setLatestAlert(null),
+        incomingCall,
+        clearIncomingCall: () => setIncomingCall(null),
+        callAnsweredId,
+        callEndedId,
+    };
 }

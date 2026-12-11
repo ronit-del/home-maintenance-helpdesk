@@ -16,11 +16,11 @@ class MessageCreate(BaseModel):
 class MessageRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: int
     request_id: int
     sender_id: int
-    sender_name: int
-    sender_role: int
+    sender_name: str
+    sender_role: str
     body: str
     attachment_url: str | None = None
     is_read: bool

@@ -28,7 +28,7 @@ def get_authorized_request(
     return req
 
 
-@router.get("get_request_messages", response_model=list[MessageRead])
+@router.get("/get_request_messages", response_model=list[MessageRead])
 def get_request_messages(
     request_id: int,
     user: User = Depends(get_current_user),
@@ -56,7 +56,7 @@ def get_request_messages(
 
 
 @router.post(
-    "send_request_message",
+    "/send_request_message",
     response_model=MessageRead,
     status_code=status.HTTP_201_CREATED,
 )

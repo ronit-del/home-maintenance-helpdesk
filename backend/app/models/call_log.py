@@ -18,6 +18,9 @@ class CallLog(Base):
     receiver_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id"), nullable=True, index=True
     )
+    call_type: Mapped[str] = mapped_column(
+        String(10), default="audio", server_default="audio"
+    )  # "audio" | "video"
     status: Mapped[str] = mapped_column(
         String(20), default="initiated"
     )  # "initiated" | "connected" | "completed" | "missed" | "declined"

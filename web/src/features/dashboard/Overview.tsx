@@ -171,20 +171,6 @@ export function Overview() {
                             description="New maintenance requests will show up here once received."
                         />
                     )}
-                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-4">
-                        {stages.map((stage) => (
-                            <span
-                                key={stage.key}
-                                className="flex items-center gap-1.5 text-[10px] text-ink-muted"
-                            >
-                                <span
-                                    className="size-1.5 rounded-full"
-                                    style={{ backgroundColor: stage.color }}
-                                />
-                                {stage.name}
-                            </span>
-                        ))}
-                    </div>
                 </Panel>
 
                 <Panel className="p-5 sm:p-6">

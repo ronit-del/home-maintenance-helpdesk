@@ -40,10 +40,10 @@ app.include_router(ai_chat.router)
 app.include_router(auth.router)
 app.include_router(bills.router)
 app.include_router(calls.router)
+app.include_router(service_catalog.router)
 app.include_router(maintenance_requests.router)
 app.include_router(messages.router)
 app.include_router(notifications.router)
-app.include_router(service_catalog.router)
 app.include_router(users.router)
 
 

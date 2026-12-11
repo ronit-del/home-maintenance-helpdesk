@@ -35,13 +35,16 @@ export function RequestsList() {
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ["requests"],
+        queryKey: ["requests", "list"],
         queryFn: () => requestsApi.list(100),
+        refetchOnMount: "always",
     });
+
     const { data: users = [] } = useQuery({
         queryKey: ["users"],
         queryFn: () => usersApi.list(),
     });
+
     const techMap = new Map(users.map((user) => [user.id, user.name]));
 
     const filtered = useMemo(
@@ -75,10 +78,12 @@ export function RequestsList() {
 
     const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
     const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
+
     const setStatusFilter = (status: "all" | Status) => {
         setFilter(status);
         setPage(1);
     };
+
     const setQuery = (query: string) => {
         setSearch(query);
         setPage(1);

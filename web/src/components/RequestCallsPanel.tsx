@@ -33,6 +33,9 @@ export function RequestCallsPanel({ requestId }: { requestId: number }) {
                             <span className="text-[11px] text-ink-muted">
                                 {c.duration_seconds}s · {new Date(c.started_at).toLocaleString()}
                             </span>
+                            <span className="rounded bg-line/70 px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink">
+                                {c.call_type === "video" ? "Video" : "Voice"}
+                            </span>
                         </div>
                         {c.recording_url ? (
                             <audio

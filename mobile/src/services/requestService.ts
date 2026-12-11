@@ -6,6 +6,7 @@ import type {
     Status,
 } from "@/lib/types";
 import { apiClient } from "./api";
+import { Platform } from "react-native";
 
 export interface CreateRequestPayload {
     title: string;
@@ -30,6 +31,7 @@ export interface CallLog {
     caller_name: string;
     caller_role: string;
     receiver_id: number | null;
+    call_type: "audio" | "video";
     status: string;
     duration_seconds: number;
     recording_url: string | null;
@@ -110,14 +112,14 @@ export const requestService = {
 
     async messageList(requestId: number): Promise<RequestMessage[]> {
         const { data } = await apiClient.get<RequestMessage[]>(
-            `${REQUEST_API}/${requestId}/messages`,
+            `${REQUEST_API}/${requestId}/messages/get_request_messages`,
         );
         return data;
     },
 
     async sendMessage(requestId: number, body: string): Promise<RequestMessage> {
         const { data } = await apiClient.post<RequestMessage>(
-            `${REQUEST_API}/${requestId}/messages`,
+            `${REQUEST_API}/${requestId}/messages/send_request_message`,
             { body },
         );
         return data;
@@ -130,10 +132,23 @@ export const callService = {
         return data;
     },
 
-    async initiate(requestId: number, receiverId?: number | null): Promise<CallLog> {
+    // Inside callService:
+    async initiate(
+        requestId: number,
+        receiverId?: number | null,
+        callType: "audio" | "video" = "audio",
+    ): Promise<CallLog> {
         const { data } = await apiClient.post<CallLog>(`${REQUEST_API}/${requestId}/calls`, {
             receiver_id: receiverId ?? null,
+            call_type: callType,
         });
+        return data;
+    },
+
+    async answer(requestId: number, callId: number): Promise<CallLog> {
+        const { data } = await apiClient.patch<CallLog>(
+            `${REQUEST_API}/${requestId}/calls/${callId}/answer`,
+        );
         return data;
     },
 
@@ -156,17 +171,41 @@ export const callService = {
         fileUri: string,
     ): Promise<CallLog> {
         const form = new FormData();
-        form.append("file", {
-            uri: fileUri,
-            name: `call_${callId}.m4a`,
-            type: "audio/m4a",
-        } as unknown as Blob);
+
+        if (Platform.OS === "web") {
+            const response = await fetch(fileUri);
+            const blob = await response.blob();
+            const ext = blob.type.includes("webm") ? "webm" : "m4a";
+            form.append("file", blob, `call_${callId}.${ext}`);
+        } else {
+            form.append("file", {
+                uri: fileUri,
+                name: `call_${callId}.m4a`,
+                type: "audio/m4a",
+            } as unknown as Blob);
+        }
 
         const { data } = await apiClient.post<CallLog>(
             `${REQUEST_API}/${requestId}/calls/${callId}/recording`,
             form,
-            { headers: { "Content-Type": "multipart/form-data" } },
+            Platform.OS === "web"
+                ? undefined
+                : { headers: { "Content-Type": "multipart/form-data" } },
         );
         return data;
+    },
+
+    async sendSignal(
+        requestId: number,
+        callId: number,
+        targetUserId: number,
+        signalType: "offer" | "answer" | "ice",
+        payload: Record<string, unknown>,
+    ): Promise<void> {
+        await apiClient.post(`${REQUEST_API}/${requestId}/calls/${callId}/signal`, {
+            target_user_id: targetUserId,
+            signal_type: signalType,
+            payload,
+        });
     },
 };

@@ -19,7 +19,7 @@ from app.schemas.service_catalog import (
     SubcategoryUpdate,
 )
 
-router = APIRouter(prefix="/catalog", tags=["service catalog"])
+router = APIRouter(prefix="/catalog", tags=["catalog service"])
 require_manager = require_roles(UserRole.MANAGER)
 
 

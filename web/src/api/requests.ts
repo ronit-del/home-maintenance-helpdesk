@@ -10,6 +10,7 @@ interface CallLog {
     id: number;
     caller_name: string;
     caller_role: string;
+    call_type: string;
     status: string;
     duration_seconds: number;
     recording_url: string | null;
@@ -88,7 +89,7 @@ export const requestsApi = {
 
     async messageList(requestId: number | string): Promise<RequestMessage[]> {
         const { data } = await apiClient.get<RequestMessage[]>(
-            `${REQUEST_API}/${requestId}/messages`,
+            `${REQUEST_API}/${requestId}/messages/get_request_messages`,
         );
         return data;
     },
@@ -98,7 +99,7 @@ export const requestsApi = {
         body: string,
     ): Promise<RequestMessage> {
         const { data } = await apiClient.post<RequestMessage>(
-            `${REQUEST_API}/${requestId}/messages`,
+            `${REQUEST_API}/${requestId}/messages/send_request_message`,
             { body },
         );
         return data;

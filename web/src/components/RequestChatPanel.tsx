@@ -86,8 +86,8 @@ export function RequestChatPanel({ requestId }: { requestId: number }) {
                                 </div>
                                 <div
                                     className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${isMine
-                                        ? "bg-brand text-white"
-                                        : "border border-line bg-white text-ink"
+                                        ? "bg-[#1d2f01] text-white"
+                                        : "border border-line bg-black text-ink"
                                         }`}
                                 >
                                     {m.body}
@@ -101,7 +101,7 @@ export function RequestChatPanel({ requestId }: { requestId: number }) {
 
             <form
                 onSubmit={handleSubmit}
-                className="flex items-center gap-2 border-t border-line bg-white p-3.5 sm:px-6"
+                className="flex items-center gap-2 border-t border-line p-3.5 sm:px-6"
             >
                 <input
                     type="text"

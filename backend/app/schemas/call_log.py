@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class CallInitiate(BaseModel):
     receiver_id: int | None = None
+    call_type: str = Field(default="audio", pattern="^(audio|video)$")
 
 
 class CallComplete(BaseModel):
@@ -21,6 +22,7 @@ class CallLogRead(BaseModel):
     caller_name: str
     caller_role: str
     receiver_id: int | None = None
+    call_type: str = "audio"
     status: str
     duration_seconds: int
     recording_url: str | None = None

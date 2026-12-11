@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { InAppCallModal } from "@/components/InAppCallModal";
 import { AuthProvider, useAuth } from "@/services/auth";
 import { useLiveUpdates } from "@/services/useLiveUpdates";
 import { usePushNotifications } from "@/services/usePushNotifications";
@@ -11,7 +12,14 @@ function RootNavigator() {
     const router = useRouter();
 
     usePushNotifications(Boolean(user), user?.role);
-    const { latestAlert, clearAlert } = useLiveUpdates(user?.id);
+    const {
+        latestAlert,
+        clearAlert,
+        incomingCall,
+        clearIncomingCall,
+        callAnsweredId,
+        callEndedId,
+    } = useLiveUpdates(user?.id);
 
     const handleAlertPress = () => {
         clearAlert();
@@ -43,7 +51,7 @@ function RootNavigator() {
                 <Pressable
                     onPress={dismissSessionExpired}
                     accessibilityRole="alert"
-                    style={styles.sessionExpiredBanner}
+                    style={[styles.alertBanner, styles.sessionExpiredBanner]}
                 >
                     <Text style={styles.alertTitle}>Session expired</Text>
                     <Text style={styles.alertBody}>
@@ -51,6 +59,21 @@ function RootNavigator() {
                     </Text>
                 </Pressable>
             )}
+
+            <InAppCallModal
+                visible={Boolean(incomingCall)}
+                mode="incoming"
+                existingCall={incomingCall}
+                requestId={incomingCall?.request_id ?? null}
+                recipientName={
+                    incomingCall
+                        ? `${incomingCall.caller_name} (${incomingCall.caller_role})`
+                        : "Caller"
+                }
+                callAnsweredId={callAnsweredId}
+                callEndedId={callEndedId}
+                onClose={clearIncomingCall}
+            />
         </View>
     );
 }

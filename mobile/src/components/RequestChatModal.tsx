@@ -16,9 +16,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { InAppCallModal } from "@/components/InAppCallModal";
 import { colors } from "@/components/ui";
 import { useAuth } from "@/services/auth";
-import { type RequestMessage } from "@/lib/types"
+import type { RequestMessage } from "@/lib/types";
 import { requestService } from "@/services/requestService";
-
+import { useLiveUpdates } from "@/services/useLiveUpdates";
 
 interface Props {
     visible: boolean;
@@ -42,6 +42,8 @@ export function RequestChatModal({
     const [draft, setDraft] = useState("");
     const listRef = useRef<FlatList<RequestMessage>>(null);
     const [callOpen, setCallOpen] = useState(false);
+    const { callAnsweredId, callEndedId } = useLiveUpdates(user?.id);
+    const [callType, setCallType] = useState<"audio" | "video" | null>(null);
 
     const { data: messages = [], isLoading } = useQuery({
         queryKey: ["request-messages", requestId],
@@ -87,13 +89,22 @@ export function RequestChatModal({
                         <Text style={styles.subtitle}>Live Helpdesk Chat</Text>
                     </View>
                     {/* 4. Replace the empty <View style={{ width: 40 }} /> with the Call button */}
-                    <Pressable
-                        onPress={() => setCallOpen(true)}
-                        style={styles.callBtn}
-                        accessibilityLabel="Start recorded voice call"
-                    >
-                        <MaterialCommunityIcons name="phone" size={20} color={colors.onPrimary} />
-                    </Pressable>
+                    <View style={{ flexDirection: "row", gap: 8 }}>
+                        <Pressable
+                            onPress={() => setCallType("audio")}
+                            style={styles.callBtn}
+                            accessibilityLabel="Start voice call"
+                        >
+                            <MaterialCommunityIcons name="phone" size={19} color={colors.onPrimary} />
+                        </Pressable>
+                        <Pressable
+                            onPress={() => setCallType("video")}
+                            style={styles.callBtn}
+                            accessibilityLabel="Start video call"
+                        >
+                            <MaterialCommunityIcons name="video" size={20} color={colors.onPrimary} />
+                        </Pressable>
+                    </View>
                 </View>
 
                 <KeyboardAvoidingView
@@ -174,11 +185,15 @@ export function RequestChatModal({
                 </KeyboardAvoidingView>
 
                 <InAppCallModal
-                    visible={callOpen}
+                    visible={callType !== null}
+                    mode="outgoing"
+                    callType={callType ?? "audio"}
                     requestId={requestId}
                     recipientName={recipientName}
                     recipientId={recipientId}
-                    onClose={() => setCallOpen(false)}
+                    callAnsweredId={callAnsweredId}
+                    callEndedId={callEndedId}
+                    onClose={() => setCallType(null)}
                 />
             </SafeAreaView>
         </Modal>
